@@ -14,6 +14,7 @@ each guarded so re-running is safe:
 
 Run:  python3 build_collections.py
 """
+import datetime
 import html
 import json
 import re
@@ -150,6 +151,9 @@ def load_records():
     return counties
 
 
+BUILD_STAMP = datetime.datetime.now().strftime("%Y%m%d%H%M")
+
+
 def head(title, desc, leaflet=False):
     leaf = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">\n' if leaflet else ""
     return f"""<!DOCTYPE html>
@@ -161,6 +165,8 @@ def head(title, desc, leaflet=False):
 <meta name="description" content="{esc(desc)}">
 {leaf}<style>{BASE_CSS}</style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
+<script>window.__GC_BUILD__='{BUILD_STAMP}';</script>
+<script async src="/update-check.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -731,6 +737,8 @@ def main():
     print(f"all-markers listing: all.html ({total} rows)")
     done = patch_summary(counties)
     print("summary patch:", done)
+    (REPO / "version.json").write_text(json.dumps({"build": BUILD_STAMP}) + "\n")
+    print("version.json:", BUILD_STAMP)
 
 
 if __name__ == "__main__":
