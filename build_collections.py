@@ -89,6 +89,19 @@ BASE_CSS = """
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
   .showing { font-family:Helvetica,Arial,sans-serif; font-size:12.5px; color:var(--muted); margin:8px 0 0; }
+  /* minimized filter panel (Dave, Dec 6, 2026 — the fleet scroll model,
+     first settled on the Places pages): the filter block lives in the
+     flow and scrolls away naturally; this fixed panel slides down over
+     the top edge once the block has scrolled past, and slides away as
+     it returns. The block itself never resizes. */
+  .minibar { display:flex; position:fixed; top:max(8px, env(safe-area-inset-top)); left:50%; transform:translate(-50%,-130%); width:min(824px, calc(100% - 36px)); z-index:55; align-items:center; gap:10px; background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:9px 8px 9px 16px; font-family:Helvetica,Arial,sans-serif; font-size:14px; color:var(--ink); cursor:pointer; text-align:left; min-height:44px; box-shadow:0 4px 14px rgba(0,0,0,.18); pointer-events:none; transition:transform .24s ease; }
+  .minibar.show { transform:translate(-50%,0); pointer-events:auto; }
+  .minibar-text { flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .minibar-cta { flex:none; display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ink); border:1px solid var(--rule); border-radius:999px; padding:5px 12px; background:var(--paper); }
+  .minibar-n { background:var(--ink); color:var(--paper); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; }
+  .minibar.fs-fit1 .minibar-text { font-size:12.5px; }
+  .minibar.fs-fit2 .minibar-text { font-size:11px; }
+  @media (prefers-reduced-motion: reduce) { .minibar { transition:none; } }
   a.mrow { display:block; text-decoration:none; color:var(--ink); border-bottom:1px solid var(--rule); padding:10px 4px; }
   a.mrow:hover { background:#fffdf8; }
   a.mrow .nm { font-size:17px; }
@@ -124,7 +137,7 @@ BASE_CSS = """
      hard-coded light surfaces follow. Captions/pills ride the variables. */
   @media (prefers-color-scheme: dark) {
     :root { --paper:#16130f; --ink:#ede4d3; --muted:#a79b85; --rule:#453d2f; --accent:#e08a6d; --gold:#d9a92c; }
-    .badge, .note, .plaque, .filters input, .fbtn { background:#221e18; }
+    .badge, .note, .plaque, .filters input, .fbtn, .minibar { background:#221e18; }
     .badge.chl, .chltag { color:var(--gold); }
     a.mrow:hover { background:#221e18; }
     .plaque-photo img, a.mrow img.thumb { background:#221e18; }
@@ -344,6 +357,10 @@ def county_page(county, recs, cslug):
   <div class="fbtns">{''.join(btns)}</div>
   <p class="showing" id="showing">Showing {len(recs)} of {len(recs)} markers · listed A–Z by name</p>
 </div>
+<button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
+  <span class="minibar-text" id="minibar-text">All Families</span>
+  <span class="minibar-cta">Filters <span class="minibar-n" id="minibar-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
+</button>
 <div id="list">
 {''.join(rows)}
 </div>
@@ -363,6 +380,7 @@ function apply() {{
     if (ok) n++;
   }});
   showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
+  updateMinibar();
 }}
 q.addEventListener('input', apply);
 document.querySelectorAll('.fbtn').forEach(function(b) {{
@@ -371,6 +389,44 @@ document.querySelectorAll('.fbtn').forEach(function(b) {{
     b.classList.add('on'); fam = b.getAttribute('data-fam'); apply();
   }});
 }});
+var mbBar = document.getElementById('minibar'),
+    mbText = document.getElementById('minibar-text'),
+    mbBadge = document.getElementById('minibar-n'), mbTicking = false;
+function updateMinibar() {{
+  /* Every section named with its selected value, defaults included
+     (Dave, Dec 6, 2026): All Families at default, plus the search
+     term when present. One row; the panel steps its font down rather
+     than wrapping or dropping a section. */
+  var famLabel = 'All Families';
+  document.querySelectorAll('.fbtn').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
+  var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
+  if (fam !== 'all') n++;
+  if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
+  mbText.textContent = parts.join(' \u00B7 ');
+  mbBadge.hidden = n === 0; mbBadge.textContent = n;
+  mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
+  if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit1');
+  if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit2');
+}}
+function onMinibarScroll() {{
+  if (mbTicking) return;
+  mbTicking = true;
+  requestAnimationFrame(function() {{
+    mbTicking = false;
+    var f = document.querySelector('.filters'); if (!f) return;
+    var bottom = f.getBoundingClientRect().bottom;
+    if (bottom <= 72) mbBar.classList.add('show');
+    else if (bottom > 140) mbBar.classList.remove('show');
+  }});
+}}
+window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
+window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
+mbBar.addEventListener('click', function() {{
+  var f = document.querySelector('.filters'); if (!f) return;
+  var y = f.getBoundingClientRect().top + (window.scrollY || 0);
+  window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
+}});
+updateMinibar();
 </script>
 </body>
 </html>"""
@@ -423,6 +479,10 @@ def all_page(counties):
   <div class="fbtns">{''.join(btns)}</div>
   <p class="showing" id="showing">Showing {total} of {total} markers · listed A–Z by name</p>
 </div>
+<button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
+  <span class="minibar-text" id="minibar-text">All Families</span>
+  <span class="minibar-cta">Filters <span class="minibar-n" id="minibar-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
+</button>
 <div id="list">
 {''.join(rows)}
 </div>
@@ -442,6 +502,7 @@ function apply() {{
     if (ok) n++;
   }});
   showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
+  updateMinibar();
 }}
 q.addEventListener('input', apply);
 document.querySelectorAll('.fbtn').forEach(function(b) {{
@@ -450,6 +511,44 @@ document.querySelectorAll('.fbtn').forEach(function(b) {{
     b.classList.add('on'); fam = b.getAttribute('data-fam'); apply();
   }});
 }});
+var mbBar = document.getElementById('minibar'),
+    mbText = document.getElementById('minibar-text'),
+    mbBadge = document.getElementById('minibar-n'), mbTicking = false;
+function updateMinibar() {{
+  /* Every section named with its selected value, defaults included
+     (Dave, Dec 6, 2026): All Families at default, plus the search
+     term when present. One row; the panel steps its font down rather
+     than wrapping or dropping a section. */
+  var famLabel = 'All Families';
+  document.querySelectorAll('.fbtn').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
+  var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
+  if (fam !== 'all') n++;
+  if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
+  mbText.textContent = parts.join(' \u00B7 ');
+  mbBadge.hidden = n === 0; mbBadge.textContent = n;
+  mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
+  if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit1');
+  if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit2');
+}}
+function onMinibarScroll() {{
+  if (mbTicking) return;
+  mbTicking = true;
+  requestAnimationFrame(function() {{
+    mbTicking = false;
+    var f = document.querySelector('.filters'); if (!f) return;
+    var bottom = f.getBoundingClientRect().bottom;
+    if (bottom <= 72) mbBar.classList.add('show');
+    else if (bottom > 140) mbBar.classList.remove('show');
+  }});
+}}
+window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
+window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
+mbBar.addEventListener('click', function() {{
+  var f = document.querySelector('.filters'); if (!f) return;
+  var y = f.getBoundingClientRect().top + (window.scrollY || 0);
+  window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
+}});
+updateMinibar();
 </script>
 </body>
 </html>"""

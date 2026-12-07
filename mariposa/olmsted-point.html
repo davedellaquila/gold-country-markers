@@ -46,6 +46,19 @@
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
   .showing { font-family:Helvetica,Arial,sans-serif; font-size:12.5px; color:var(--muted); margin:8px 0 0; }
+  /* minimized filter panel (Dave, Dec 6, 2026 — the fleet scroll model,
+     first settled on the Places pages): the filter block lives in the
+     flow and scrolls away naturally; this fixed panel slides down over
+     the top edge once the block has scrolled past, and slides away as
+     it returns. The block itself never resizes. */
+  .minibar { display:flex; position:fixed; top:max(8px, env(safe-area-inset-top)); left:50%; transform:translate(-50%,-130%); width:min(824px, calc(100% - 36px)); z-index:55; align-items:center; gap:10px; background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:9px 8px 9px 16px; font-family:Helvetica,Arial,sans-serif; font-size:14px; color:var(--ink); cursor:pointer; text-align:left; min-height:44px; box-shadow:0 4px 14px rgba(0,0,0,.18); pointer-events:none; transition:transform .24s ease; }
+  .minibar.show { transform:translate(-50%,0); pointer-events:auto; }
+  .minibar-text { flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .minibar-cta { flex:none; display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ink); border:1px solid var(--rule); border-radius:999px; padding:5px 12px; background:var(--paper); }
+  .minibar-n { background:var(--ink); color:var(--paper); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; }
+  .minibar.fs-fit1 .minibar-text { font-size:12.5px; }
+  .minibar.fs-fit2 .minibar-text { font-size:11px; }
+  @media (prefers-reduced-motion: reduce) { .minibar { transition:none; } }
   a.mrow { display:block; text-decoration:none; color:var(--ink); border-bottom:1px solid var(--rule); padding:10px 4px; }
   a.mrow:hover { background:#fffdf8; }
   a.mrow .nm { font-size:17px; }
@@ -81,14 +94,14 @@
      hard-coded light surfaces follow. Captions/pills ride the variables. */
   @media (prefers-color-scheme: dark) {
     :root { --paper:#16130f; --ink:#ede4d3; --muted:#a79b85; --rule:#453d2f; --accent:#e08a6d; --gold:#d9a92c; }
-    .badge, .note, .plaque, .filters input, .fbtn { background:#221e18; }
+    .badge, .note, .plaque, .filters input, .fbtn, .minibar { background:#221e18; }
     .badge.chl, .chltag { color:var(--gold); }
     a.mrow:hover { background:#221e18; }
     .plaque-photo img, a.mrow img.thumb { background:#221e18; }
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612061326';</script>
+<script>window.__GC_BUILD__='202612070103';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
