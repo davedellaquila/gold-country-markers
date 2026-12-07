@@ -45,6 +45,15 @@
   .fbtns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  /* favorites (Dave, Dec 6, 2026): the saved-stars mechanism the events
+     viewer and Places carry, in the catalogue's own dress — a star on
+     every row, an on-device saved set shared across the catalogue's
+     pages (same origin, keyed by marker slug), and a ★ Saved toggle
+     beside the family pills. */
+  .fav { flex:none; margin-left:auto; font-size:21px; line-height:1; color:var(--muted); cursor:pointer; padding:6px 4px; }
+  .fav.on { color:var(--gold); }
+  .fav:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .favbtn[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
   .showing { font-family:Helvetica,Arial,sans-serif; font-size:12.5px; color:var(--muted); margin:8px 0 0; }
   /* minimized filter panel (Dave, Dec 6, 2026 — the fleet scroll model,
      first settled on the Places pages): the filter block lives in the
@@ -101,7 +110,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612070103';</script>
+<script>window.__GC_BUILD__='202612070117';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>

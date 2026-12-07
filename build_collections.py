@@ -88,6 +88,15 @@ BASE_CSS = """
   .fbtns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  /* favorites (Dave, Dec 6, 2026): the saved-stars mechanism the events
+     viewer and Places carry, in the catalogue's own dress — a star on
+     every row, an on-device saved set shared across the catalogue's
+     pages (same origin, keyed by marker slug), and a ★ Saved toggle
+     beside the family pills. */
+  .fav { flex:none; margin-left:auto; font-size:21px; line-height:1; color:var(--muted); cursor:pointer; padding:6px 4px; }
+  .fav.on { color:var(--gold); }
+  .fav:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .favbtn[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
   .showing { font-family:Helvetica,Arial,sans-serif; font-size:12.5px; color:var(--muted); margin:8px 0 0; }
   /* minimized filter panel (Dave, Dec 6, 2026 — the fleet scroll model,
      first settled on the Places pages): the filter block lives in the
@@ -342,7 +351,7 @@ def county_page(county, recs, cslug):
         rows.append(
             f'<a class="mrow" href="{esc(r["slug"])}.html" data-fam="{key}" data-text="{esc(text)}">'
             f'{thumb}<span class="txt"><span class="nm">{esc(r["name"])}</span>'
-            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}</span></span></a>')
+            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}</span><span class="fav" data-fav="{esc(r["slug"])}" role="button" tabindex="0" aria-pressed="false" aria-label="Save this marker">☆</span></a>')
     return f"""{head(f'{county} County markers — Reading the Roadside',
                      f'All {len(recs)} catalogued historical markers in {county} County, California — search the list and read each plaque.')}
 <p class="crumbs"><a href="../index.html">&larr; The catalogue</a></p>
@@ -354,7 +363,7 @@ def county_page(county, recs, cslug):
 <div class="fambreak">{''.join(chips)}</div>
 <div class="filters">
   <input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers">
-  <div class="fbtns">{''.join(btns)}</div>
+  <div class="fbtns">{''.join(btns)}<button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button></div>
   <p class="showing" id="showing">Showing {len(recs)} of {len(recs)} markers · listed A–Z by name</p>
 </div>
 <button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
@@ -375,7 +384,8 @@ function apply() {{
   var needle = q.value.trim().toLowerCase(), n = 0;
   rows.forEach(function(row) {{
     var ok = (fam === 'all' || row.getAttribute('data-fam') === fam) &&
-             (!needle || row.getAttribute('data-text').indexOf(needle) !== -1);
+             (!needle || row.getAttribute('data-text').indexOf(needle) !== -1) &&
+             (!savedOnly || savedSet[row.querySelector('.fav').getAttribute('data-fav')]);
     row.classList.toggle('hidden', !ok);
     if (ok) n++;
   }});
@@ -383,9 +393,9 @@ function apply() {{
   updateMinibar();
 }}
 q.addEventListener('input', apply);
-document.querySelectorAll('.fbtn').forEach(function(b) {{
+document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
   b.addEventListener('click', function() {{
-    document.querySelectorAll('.fbtn').forEach(function(x) {{ x.classList.remove('on'); }});
+    document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.remove('on'); }});
     b.classList.add('on'); fam = b.getAttribute('data-fam'); apply();
   }});
 }});
@@ -398,10 +408,11 @@ function updateMinibar() {{
      term when present. One row; the panel steps its font down rather
      than wrapping or dropping a section. */
   var famLabel = 'All Families';
-  document.querySelectorAll('.fbtn').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
   var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
   if (fam !== 'all') n++;
   if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
+  if (savedOnly) {{ parts.push('\u2605 Saved'); n++; }}
   mbText.textContent = parts.join(' \u00B7 ');
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
@@ -426,6 +437,31 @@ mbBar.addEventListener('click', function() {{
   var y = f.getBoundingClientRect().top + (window.scrollY || 0);
   window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
 }});
+var SAVEDK = 'gcmarkers.saved.v1', savedSet = {{}}, savedOnly = false;
+try {{ savedSet = JSON.parse(localStorage.getItem(SAVEDK) || '{{}}') || {{}}; }} catch (e) {{ savedSet = {{}}; }}
+var favBtn = document.getElementById('favbtn');
+function paintFavs() {{
+  document.querySelectorAll('.fav').forEach(function(s) {{
+    var on = !!savedSet[s.getAttribute('data-fav')];
+    s.textContent = on ? '\u2605' : '\u2606';
+    s.setAttribute('aria-pressed', on ? 'true' : 'false');
+    s.classList.toggle('on', on);
+  }});
+  var n = Object.keys(savedSet).length;
+  favBtn.textContent = '\u2605 Saved' + (n ? ' (' + n + ')' : '');
+  favBtn.setAttribute('aria-pressed', savedOnly ? 'true' : 'false');
+}}
+function toggleFav(slug) {{
+  if (savedSet[slug]) delete savedSet[slug]; else savedSet[slug] = true;
+  try {{ localStorage.setItem(SAVEDK, JSON.stringify(savedSet)); }} catch (e) {{}}
+  paintFavs(); apply();
+}}
+document.querySelectorAll('.fav').forEach(function(s) {{
+  s.addEventListener('click', function(ev) {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }});
+  s.addEventListener('keydown', function(ev) {{ if (ev.key === 'Enter' || ev.key === ' ') {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }} }});
+}});
+favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); }});
+paintFavs();
 updateMinibar();
 </script>
 </body>
@@ -464,7 +500,7 @@ def all_page(counties):
         rows.append(
             f'<a class="mrow" href="{county_slug(county)}/{esc(r["slug"])}.html" data-fam="{key}" data-text="{esc(text)}">'
             f'{thumb}<span class="txt"><span class="nm">{esc(r["name"])}</span>'
-            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}, {esc(county)} County</span></span></a>')
+            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}, {esc(county)} County</span><span class="fav" data-fav="{esc(r["slug"])}" role="button" tabindex="0" aria-pressed="false" aria-label="Save this marker">☆</span></a>')
     return f"""{head('All markers — Reading the Roadside',
                      f'All {total} catalogued historical markers across the eight Gold Country counties on one searchable page.')}
 <p class="crumbs"><a href="index.html">&larr; The catalogue</a></p>
@@ -476,7 +512,7 @@ def all_page(counties):
 <div class="fambreak">{''.join(chips)}</div>
 <div class="filters">
   <input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers">
-  <div class="fbtns">{''.join(btns)}</div>
+  <div class="fbtns">{''.join(btns)}<button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button></div>
   <p class="showing" id="showing">Showing {total} of {total} markers · listed A–Z by name</p>
 </div>
 <button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
@@ -497,7 +533,8 @@ function apply() {{
   var needle = q.value.trim().toLowerCase(), n = 0;
   rows.forEach(function(row) {{
     var ok = (fam === 'all' || row.getAttribute('data-fam') === fam) &&
-             (!needle || row.getAttribute('data-text').indexOf(needle) !== -1);
+             (!needle || row.getAttribute('data-text').indexOf(needle) !== -1) &&
+             (!savedOnly || savedSet[row.querySelector('.fav').getAttribute('data-fav')]);
     row.classList.toggle('hidden', !ok);
     if (ok) n++;
   }});
@@ -505,9 +542,9 @@ function apply() {{
   updateMinibar();
 }}
 q.addEventListener('input', apply);
-document.querySelectorAll('.fbtn').forEach(function(b) {{
+document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
   b.addEventListener('click', function() {{
-    document.querySelectorAll('.fbtn').forEach(function(x) {{ x.classList.remove('on'); }});
+    document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.remove('on'); }});
     b.classList.add('on'); fam = b.getAttribute('data-fam'); apply();
   }});
 }});
@@ -520,10 +557,11 @@ function updateMinibar() {{
      term when present. One row; the panel steps its font down rather
      than wrapping or dropping a section. */
   var famLabel = 'All Families';
-  document.querySelectorAll('.fbtn').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
   var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
   if (fam !== 'all') n++;
   if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
+  if (savedOnly) {{ parts.push('\u2605 Saved'); n++; }}
   mbText.textContent = parts.join(' \u00B7 ');
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
@@ -548,6 +586,31 @@ mbBar.addEventListener('click', function() {{
   var y = f.getBoundingClientRect().top + (window.scrollY || 0);
   window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
 }});
+var SAVEDK = 'gcmarkers.saved.v1', savedSet = {{}}, savedOnly = false;
+try {{ savedSet = JSON.parse(localStorage.getItem(SAVEDK) || '{{}}') || {{}}; }} catch (e) {{ savedSet = {{}}; }}
+var favBtn = document.getElementById('favbtn');
+function paintFavs() {{
+  document.querySelectorAll('.fav').forEach(function(s) {{
+    var on = !!savedSet[s.getAttribute('data-fav')];
+    s.textContent = on ? '\u2605' : '\u2606';
+    s.setAttribute('aria-pressed', on ? 'true' : 'false');
+    s.classList.toggle('on', on);
+  }});
+  var n = Object.keys(savedSet).length;
+  favBtn.textContent = '\u2605 Saved' + (n ? ' (' + n + ')' : '');
+  favBtn.setAttribute('aria-pressed', savedOnly ? 'true' : 'false');
+}}
+function toggleFav(slug) {{
+  if (savedSet[slug]) delete savedSet[slug]; else savedSet[slug] = true;
+  try {{ localStorage.setItem(SAVEDK, JSON.stringify(savedSet)); }} catch (e) {{}}
+  paintFavs(); apply();
+}}
+document.querySelectorAll('.fav').forEach(function(s) {{
+  s.addEventListener('click', function(ev) {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }});
+  s.addEventListener('keydown', function(ev) {{ if (ev.key === 'Enter' || ev.key === ' ') {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }} }});
+}});
+favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); }});
+paintFavs();
 updateMinibar();
 </script>
 </body>
