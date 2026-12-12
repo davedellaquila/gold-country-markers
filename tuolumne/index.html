@@ -44,6 +44,7 @@
   .fbtns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .fbtn .fcount { opacity:.72; font-weight:600; }
   /* favorites (Dave, Dec 6, 2026): the saved-stars mechanism the events
      viewer and Places carry, in the catalogue's own dress — a star on
      every row, an on-device saved set shared across the catalogue's
@@ -109,7 +110,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612070117';</script>
+<script>window.__GC_BUILD__='202612122309';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -124,7 +125,7 @@
 <div class="fambreak"><span><span class="dot" style="background:#b8860b"></span>State landmark (CHL) — <strong>21</strong></span><span><span class="dot" style="background:#9a3b26"></span>E Clampus Vitus — <strong>44</strong></span><span><span class="dot" style="background:#2e5e4e"></span>Native Sons/Daughters — <strong>9</strong></span><span><span class="dot" style="background:#31597f"></span>County / Local — <strong>26</strong></span><span><span class="dot" style="background:#8a8378"></span>Other organizations — <strong>41</strong></span></div>
 <div class="filters">
   <input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers">
-  <div class="fbtns"><button class="fbtn on" data-fam="all">All families</button><button class="fbtn" data-fam="chl">State landmark (CHL)</button><button class="fbtn" data-fam="ecv">E Clampus Vitus</button><button class="fbtn" data-fam="ns">Native Sons/Daughters</button><button class="fbtn" data-fam="county">County / Local</button><button class="fbtn" data-fam="other">Other organizations</button><button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button></div>
+  <div class="fbtns"><button class="fbtn on" data-fam="all" data-label="All Families">All families<span class="fcount"></span></button><button class="fbtn" data-fam="chl" data-label="State landmark (CHL)">State landmark (CHL)<span class="fcount"></span></button><button class="fbtn" data-fam="ecv" data-label="E Clampus Vitus">E Clampus Vitus<span class="fcount"></span></button><button class="fbtn" data-fam="ns" data-label="Native Sons/Daughters">Native Sons/Daughters<span class="fcount"></span></button><button class="fbtn" data-fam="county" data-label="County / Local">County / Local<span class="fcount"></span></button><button class="fbtn" data-fam="other" data-label="Other organizations">Other organizations<span class="fcount"></span></button><button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button></div>
   <p class="showing" id="showing">Showing 141 of 141 markers · listed A–Z by name</p>
 </div>
 <button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
@@ -151,7 +152,23 @@ function apply() {
     if (ok) n++;
   });
   showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
-  updateMinibar();
+  updateMinibar(); updateCounts();
+}
+function updateCounts() {
+  /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
+     pill's number reflects the search text and the Saved toggle — every
+     other filter — while ignoring the family selection itself. */
+  var needle = q.value.trim().toLowerCase(), tally = {all: 0};
+  rows.forEach(function(row) {
+    if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
+    if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
+    tally.all++;
+    var f = row.getAttribute('data-fam'); tally[f] = (tally[f] || 0) + 1;
+  });
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {
+    var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount');
+    if (sp) sp.textContent = ' (' + (k === 'all' ? tally.all : (tally[k] || 0)) + ')';
+  });
 }
 q.addEventListener('input', apply);
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {
@@ -169,7 +186,7 @@ function updateMinibar() {
      term when present. One row; the panel steps its font down rather
      than wrapping or dropping a section. */
   var famLabel = 'All Families';
-  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) { if (x.classList.contains('on')) famLabel = x.textContent.trim(); });
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) { if (x.classList.contains('on')) famLabel = x.getAttribute('data-label') || x.textContent.trim(); });
   var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
   if (fam !== 'all') n++;
   if (needle) { parts.push('“' + needle + '”'); n++; }
@@ -223,6 +240,7 @@ document.querySelectorAll('.fav').forEach(function(s) {
 });
 favBtn.addEventListener('click', function() { savedOnly = !savedOnly; paintFavs(); apply(); });
 paintFavs();
+updateCounts();
 updateMinibar();
 </script>
 </body>

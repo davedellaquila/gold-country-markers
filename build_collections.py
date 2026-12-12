@@ -88,6 +88,7 @@ BASE_CSS = """
   .fbtns { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .fbtn .fcount { opacity:.72; font-weight:600; }
   /* favorites (Dave, Dec 6, 2026): the saved-stars mechanism the events
      viewer and Places carry, in the catalogue's own dress — a star on
      every row, an on-device saved set shared across the catalogue's
@@ -336,10 +337,10 @@ def county_page(county, recs, cslug):
         if fam_counts.get(mtype):
             label, color, _ = FAMILIES[mtype]
             chips.append(f'<span><span class="dot" style="background:{color}"></span>{esc(label)} — <strong>{fam_counts[mtype]}</strong></span>')
-    btns = ['<button class="fbtn on" data-fam="all">All families</button>']
+    btns = ['<button class="fbtn on" data-fam="all" data-label="All Families">All families<span class="fcount"></span></button>']
     for mtype, (label, color, key) in FAMILIES.items():
         if fam_counts.get(mtype):
-            btns.append(f'<button class="fbtn" data-fam="{key}">{esc(label)}</button>')
+            btns.append(f'<button class="fbtn" data-fam="{key}" data-label="{esc(label)}">{esc(label)}<span class="fcount"></span></button>')
     rows = []
     for r in recs:
         label, color, key = FAMILIES[r["markerType"]]
@@ -390,7 +391,23 @@ function apply() {{
     if (ok) n++;
   }});
   showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
-  updateMinibar();
+  updateMinibar(); updateCounts();
+}}
+function updateCounts() {{
+  /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
+     pill's number reflects the search text and the Saved toggle — every
+     other filter — while ignoring the family selection itself. */
+  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  rows.forEach(function(row) {{
+    if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
+    if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
+    tally.all++;
+    var f = row.getAttribute('data-fam'); tally[f] = (tally[f] || 0) + 1;
+  }});
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
+    var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount');
+    if (sp) sp.textContent = ' (' + (k === 'all' ? tally.all : (tally[k] || 0)) + ')';
+  }});
 }}
 q.addEventListener('input', apply);
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
@@ -408,7 +425,7 @@ function updateMinibar() {{
      term when present. One row; the panel steps its font down rather
      than wrapping or dropping a section. */
   var famLabel = 'All Families';
-  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.getAttribute('data-label') || x.textContent.trim(); }});
   var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
   if (fam !== 'all') n++;
   if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
@@ -462,6 +479,7 @@ document.querySelectorAll('.fav').forEach(function(s) {{
 }});
 favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); }});
 paintFavs();
+updateCounts();
 updateMinibar();
 </script>
 </body>
@@ -485,10 +503,10 @@ def all_page(counties):
         if fam_counts.get(mtype):
             label, color, _ = FAMILIES[mtype]
             chips.append(f'<span><span class="dot" style="background:{color}"></span>{esc(label)} — <strong>{fam_counts[mtype]}</strong></span>')
-    btns = ['<button class="fbtn on" data-fam="all">All families</button>']
+    btns = ['<button class="fbtn on" data-fam="all" data-label="All Families">All families<span class="fcount"></span></button>']
     for mtype, (label, color, key) in FAMILIES.items():
         if fam_counts.get(mtype):
-            btns.append(f'<button class="fbtn" data-fam="{key}">{esc(label)}</button>')
+            btns.append(f'<button class="fbtn" data-fam="{key}" data-label="{esc(label)}">{esc(label)}<span class="fcount"></span></button>')
     rows = []
     for county, r in recs:
         label, color, key = FAMILIES[r["markerType"]]
@@ -539,7 +557,23 @@ function apply() {{
     if (ok) n++;
   }});
   showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
-  updateMinibar();
+  updateMinibar(); updateCounts();
+}}
+function updateCounts() {{
+  /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
+     pill's number reflects the search text and the Saved toggle — every
+     other filter — while ignoring the family selection itself. */
+  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  rows.forEach(function(row) {{
+    if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
+    if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
+    tally.all++;
+    var f = row.getAttribute('data-fam'); tally[f] = (tally[f] || 0) + 1;
+  }});
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
+    var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount');
+    if (sp) sp.textContent = ' (' + (k === 'all' ? tally.all : (tally[k] || 0)) + ')';
+  }});
 }}
 q.addEventListener('input', apply);
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
@@ -557,7 +591,7 @@ function updateMinibar() {{
      term when present. One row; the panel steps its font down rather
      than wrapping or dropping a section. */
   var famLabel = 'All Families';
-  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.textContent.trim(); }});
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.getAttribute('data-label') || x.textContent.trim(); }});
   var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
   if (fam !== 'all') n++;
   if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
@@ -611,6 +645,7 @@ document.querySelectorAll('.fav').forEach(function(s) {{
 }});
 favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); }});
 paintFavs();
+updateCounts();
 updateMinibar();
 </script>
 </body>
@@ -646,6 +681,9 @@ def patch_summary(counties):
         done["browse_section"] = True
 
     # 3. map popup Details links — only if every point matches exactly one record
+    # NOTE (Dec 12, 2026): once a build has SLUGS, this whole step is skipped
+    # and the live map block in index.html is maintained by direct edits there;
+    # the new_block below is only the from-scratch template (kept in sync by hand).
     m = re.search(r"var PTS = (\[.*?\]);", src, re.S)
     if m and "var SLUGS" not in src:
         pts = json.loads(m.group(1))
@@ -697,13 +735,14 @@ def patch_summary(counties):
         for idx, label in [(0, "CHL"), (1, "E Clampus Vitus"), (2, "Native Sons/Daughters"),
                            (3, "County / Local"), (4, "Other")]:
             fam_pills.append(
-                f'<button class="fpill" data-fam="{idx}" onclick="setFam(\'{idx}\')">{esc(label)}</button>')
-        county_pills = ['<button class="cpill active" data-county="All" onclick="setCounty(\'All\')">All</button>']
+                f'<button class="fpill" data-fam="{idx}" onclick="setFam(\'{idx}\')">{esc(label)}<span class="fcount"></span></button>')
+        county_pills = ['<button class="cpill active" data-county="All" onclick="setCounty(\'All\')">All<span class="fcount"></span></button>']
         for county in sorted(counties):
             county_pills.append(
                 f'<button class="cpill" data-county="{esc(county)}" '
-                f'onclick="setCounty(\'{esc(county)}\')">{esc(county)}</button>')
+                f'onclick="setCounty(\'{esc(county)}\')">{esc(county)}<span class="fcount"></span></button>')
         pills_html = (
+            '<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}</style>'
             '<div class="county-pills" role="group" aria-label="Filter the map by marker family">'
             '<span class="grouplabel">Family</span>' + "".join(fam_pills) + "</div>\n"
             '<div class="county-pills" role="group" aria-label="Filter the map by county">'
@@ -733,7 +772,17 @@ def patch_summary(counties):
                 "    if ((SELC === 'All' || r.c === SELC) && (SELF === 'all' || r.f === SELF)) { r.m.addTo(GROUPS[r.c]); vis.push(r.ll); }\n"
                 "  });\n"
                 "  Object.keys(GROUPS).forEach(function(c) { if (GROUPS[c].getLayers().length) GROUPS[c].addTo(map); });\n"
+                "  updateMapCounts();\n"
                 "  map.fitBounds(vis.length ? vis : (SELC !== 'All' && BOUNDS_BY[SELC] ? BOUNDS_BY[SELC] : ALLB), { padding: [24, 24] });\n"
+                "}\n"
+                "function updateMapCounts() {\n"
+                "  var fc = {}, cc = {}, fa = 0, ca = 0;\n"
+                "  MARKERS.forEach(function(r) {\n"
+                "    if (SELC === 'All' || r.c === SELC) { fc[r.f] = (fc[r.f] || 0) + 1; fa++; }\n"
+                "    if (SELF === 'all' || r.f === SELF) { cc[r.c] = (cc[r.c] || 0) + 1; ca++; }\n"
+                "  });\n"
+                "  document.querySelectorAll('.fpill').forEach(function(b) { var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount'); if (sp) sp.textContent = ' (' + (k === 'all' ? fa : (fc[parseInt(k, 10)] || 0)) + ')'; });\n"
+                "  document.querySelectorAll('.cpill').forEach(function(b) { var k = b.getAttribute('data-county'), sp = b.querySelector('.fcount'); if (sp) sp.textContent = ' (' + (k === 'All' ? ca : (cc[k] || 0)) + ')'; });\n"
                 "}\n"
                 "function markActive(sel, attr, val) {\n"
                 "  var bs = document.querySelectorAll(sel);\n"
