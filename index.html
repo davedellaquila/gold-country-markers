@@ -203,22 +203,31 @@ if (navigator.permissions && navigator.permissions.query && navigator.geolocatio
   }).catch(function() {});
 }
 var ALLB = [];
-var GROUPS = {}, BOUNDS_BY = {}, MARKERS = [];
+var GROUPS = {}, BOUNDS_BY = {}, MARKERS = [], VISREC = [];
 PTS.forEach(function(p, i) {
   ALLB.push([p[0], p[1]]);
   var c = p[4];
   if (!GROUPS[c]) { GROUPS[c] = L.layerGroup(); BOUNDS_BY[c] = []; }
   BOUNDS_BY[c].push([p[0], p[1]]);
-  var mk = L.circleMarker([p[0], p[1]], { radius: 3.5, weight: 0, fillColor: COLORS[p[2]], fillOpacity: 0.85 })
-    .bindPopup('<strong>' + p[3].replace(/</g,'&lt;') + '</strong><br>' + FAMS[p[2]] + ' \u00b7 ' + p[4] + ' County<br><a href="' + SLUGS[i] + '.html">Details &rarr;</a>');
-  MARKERS.push({ m: mk, c: c, f: p[2], ll: [p[0], p[1]] });
+  var html = '<strong>' + p[3].replace(/</g,'&lt;') + '</strong><br>' + FAMS[p[2]] + ' \u00b7 ' + p[4] + ' County<br><a href="' + SLUGS[i] + '.html">Details &rarr;</a>';
+  var mk = L.circleMarker([p[0], p[1]], { radius: 4.5, weight: 0, fillColor: COLORS[p[2]], fillOpacity: 0.85, interactive: false });
+  /* Big tap target (Dave, Dec 13, 2026): an invisible 42px hit circle
+     rides with each dot; a tap opens the NEAREST visible point's popup. */
+  var hit = L.circleMarker([p[0], p[1]], { radius: 21, weight: 0, color: 'rgba(0,0,0,0)', fillColor: '#000000', fillOpacity: 0 });
+  hit.on('click', function(e) {
+    var best = null, bd = 1e18, pt = map.latLngToContainerPoint(e.latlng);
+    VISREC.forEach(function(q) { var d = pt.distanceTo(map.latLngToContainerPoint(q.ll)); if (d < bd) { bd = d; best = q; } });
+    if (best) L.popup().setLatLng(best.ll).setContent(best.h).openOn(map);
+  });
+  MARKERS.push({ m: mk, hit: hit, c: c, f: p[2], ll: [p[0], p[1]], h: html });
 });
 var SELF = 'all', SELC = 'All';
 function applyFilter() {
   var vis = [];
+  VISREC = [];
   Object.keys(GROUPS).forEach(function(c) { GROUPS[c].clearLayers(); if (map.hasLayer(GROUPS[c])) map.removeLayer(GROUPS[c]); });
   MARKERS.forEach(function(r) {
-    if ((SELC === 'All' || r.c === SELC) && (SELF === 'all' || r.f === SELF)) { r.m.addTo(GROUPS[r.c]); vis.push(r.ll); }
+    if ((SELC === 'All' || r.c === SELC) && (SELF === 'all' || r.f === SELF)) { r.m.addTo(GROUPS[r.c]); r.hit.addTo(GROUPS[r.c]); vis.push(r.ll); VISREC.push(r); }
   });
   Object.keys(GROUPS).forEach(function(c) { if (GROUPS[c].getLayers().length) GROUPS[c].addTo(map); });
   updateMapCounts();
