@@ -89,6 +89,22 @@ BASE_CSS = """
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
   .fbtn .fcount { opacity:.72; font-weight:600; }
+  /* Places UX parity (Dec 13, 2026): zero-count pills quieted, search
+     clear button, Near me controls, empty state with escapes. */
+  .fbtn.zero { opacity:.55; }
+  .fbtn.zero.on { opacity:1; }
+  .searchwrap { position:relative; }
+  .filters .searchwrap input { padding-right:46px; }
+  .clear-q { position:absolute; top:50%; right:8px; transform:translateY(-50%); width:30px; height:30px; border:1px solid var(--rule); border-radius:50%; background:#fffdf8; color:var(--muted); font-size:14px; line-height:1; cursor:pointer; display:none; padding:0; }
+  .searchwrap.has-q .clear-q { display:block; }
+  .nearbar { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+  .nearmsg { font-family:Helvetica,Arial,sans-serif; font-size:13.5px; color:var(--accent); margin:8px 0 0; }
+  .mrow .dist { color:var(--accent); font-weight:700; }
+  .emptystate { border:1px dashed var(--rule); border-radius:10px; padding:22px 18px; text-align:center; font-family:Helvetica,Arial,sans-serif; margin-top:14px; }
+  .emptystate h2 { font-size:19px; margin:0 0 6px; }
+  .emptystate p { color:var(--muted); margin:0 0 12px; }
+  .emptystate .escapes { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .emptystate .escapes button { border:1px solid var(--rule); background:#fffdf8; border-radius:999px; padding:8px 14px; min-height:38px; font-size:13.5px; font-weight:600; cursor:pointer; font-family:inherit; color:var(--ink); }
   /* favorites (Dave, Dec 6, 2026): the saved-stars mechanism the events
      viewer and Places carry, in the catalogue's own dress — a star on
      every row, an on-device saved set shared across the catalogue's
@@ -338,7 +354,7 @@ def county_page(county, recs, cslug):
             label, color, _ = FAMILIES[mtype]
             chips.append(f'<span><span class="dot" style="background:{color}"></span>{esc(label)} — <strong>{fam_counts[mtype]}</strong></span>')
     btns = ['<button class="fbtn on" data-fam="all" data-label="All Families">All families<span class="fcount"></span></button>']
-    for mtype, (label, color, key) in FAMILIES.items():
+    for mtype, (label, color, key) in sorted(FAMILIES.items(), key=lambda kv: kv[1][0].lower()):
         if fam_counts.get(mtype):
             btns.append(f'<button class="fbtn" data-fam="{key}" data-label="{esc(label)}">{esc(label)}<span class="fcount"></span></button>')
     rows = []
@@ -350,9 +366,9 @@ def county_page(county, recs, cslug):
         thumb = (f'<img class="thumb" src="{esc(photo["photoUrl"])}" alt="" loading="lazy">'
                  if photo and photo.get("photoUrl") else "")
         rows.append(
-            f'<a class="mrow" href="{esc(r["slug"])}.html" data-fam="{key}" data-text="{esc(text)}">'
+            f'<a class="mrow" href="{esc(r["slug"])}.html" data-fam="{key}" data-text="{esc(text)}" data-lat="{r["latitude"]}" data-lng="{r["longitude"]}">'
             f'{thumb}<span class="txt"><span class="nm">{esc(r["name"])}</span>'
-            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}</span><span class="fav" data-fav="{esc(r["slug"])}" role="button" tabindex="0" aria-pressed="false" aria-label="Save this marker">☆</span></a>')
+            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}<span class="dist"></span></span><span class="fav" data-fav="{esc(r["slug"])}" role="button" tabindex="0" aria-pressed="false" aria-label="Save this marker">☆</span></a>')
     return f"""{head(f'{county} County markers — Reading the Roadside',
                      f'All {len(recs)} catalogued historical markers in {county} County, California — search the list and read each plaque.')}
 <p class="crumbs"><a href="../index.html">&larr; The catalogue</a></p>
@@ -363,8 +379,10 @@ def county_page(county, recs, cslug):
 </header>
 <div class="fambreak">{''.join(chips)}</div>
 <div class="filters">
-  <input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers">
-  <div class="fbtns">{''.join(btns)}<button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button></div>
+  <div class="searchwrap" id="searchwrap"><input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers"><button class="clear-q" id="clearq" type="button" aria-label="Clear search" title="Clear search">&#10005;</button></div>
+  <div class="fbtns">{''.join(btns)}<button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button><button class="fbtn nearbtn" id="nearbtn" type="button" aria-pressed="false">📍 Near me</button></div>
+  <div class="nearbar" id="nearbar" hidden><button class="fbtn" data-near-radius="5" type="button">5 mi</button><button class="fbtn" data-near-radius="10" type="button">10 mi</button><button class="fbtn" data-near-radius="25" type="button">25 mi</button><button class="fbtn" data-near-radius="50" type="button">50 mi</button><button class="fbtn" data-near-radius="nearest" type="button">Nearest 50</button></div>
+  <p class="nearmsg" id="nearmsg" hidden></p>
   <p class="showing" id="showing">Showing {len(recs)} of {len(recs)} markers · listed A–Z by name</p>
 </div>
 <button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
@@ -374,6 +392,7 @@ def county_page(county, recs, cslug):
 <div id="list">
 {''.join(rows)}
 </div>
+<div class="emptystate" id="emptystate" hidden><h2>Nothing matches those filters</h2><p id="emptytext"></p><div class="escapes" id="emptyescapes"></div></div>
 <footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026<br>
 <a href="../index.html">Back to the catalogue</a></footer>
 </div>
@@ -381,17 +400,19 @@ def county_page(county, recs, cslug):
 var q = document.getElementById('q'), fam = 'all',
     rows = Array.prototype.slice.call(document.querySelectorAll('.mrow')),
     showing = document.getElementById('showing'), total = rows.length;
+rows.forEach(function(row, i) {{ row._idx = i; }});
 function apply() {{
   var needle = q.value.trim().toLowerCase(), n = 0;
   rows.forEach(function(row) {{
     var ok = (fam === 'all' || row.getAttribute('data-fam') === fam) &&
              (!needle || row.getAttribute('data-text').indexOf(needle) !== -1) &&
-             (!savedOnly || savedSet[row.querySelector('.fav').getAttribute('data-fav')]);
+             (!savedOnly || savedSet[row.querySelector('.fav').getAttribute('data-fav')]) &&
+             nearOk(row);
     row.classList.toggle('hidden', !ok);
     if (ok) n++;
   }});
-  showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
-  updateMinibar(); updateCounts();
+  showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · ' + (nearOn ? 'nearest first' : 'listed A–Z by name');
+  updateMinibar(); updateCounts(); updateEmpty(n);
 }}
 function updateCounts() {{
   /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
@@ -407,13 +428,15 @@ function updateCounts() {{
   document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
     var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount');
     if (sp) sp.textContent = ' (' + (k === 'all' ? tally.all : (tally[k] || 0)) + ')';
+    b.classList.toggle('zero', (k === 'all' ? tally.all : (tally[k] || 0)) === 0);
   }});
 }}
-q.addEventListener('input', apply);
+q.addEventListener('input', function() {{ document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); }});
+document.getElementById('clearq').addEventListener('click', function() {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); }});
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
   b.addEventListener('click', function() {{
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.remove('on'); }});
-    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply();
+    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply(); scrollToSearch();
   }});
 }});
 var mbBar = document.getElementById('minibar'),
@@ -430,6 +453,7 @@ function updateMinibar() {{
   if (fam !== 'all') n++;
   if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
   if (savedOnly) {{ parts.push('\u2605 Saved'); n++; }}
+  if (nearOn) {{ parts.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
   mbText.textContent = parts.join(' \u00B7 ');
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
@@ -477,7 +501,99 @@ document.querySelectorAll('.fav').forEach(function(s) {{
   s.addEventListener('click', function(ev) {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }});
   s.addEventListener('keydown', function(ev) {{ if (ev.key === 'Enter' || ev.key === ' ') {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }} }});
 }});
-favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); }});
+favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); scrollToSearch(); }});
+
+/* ---------- Places UX parity (Dec 13, 2026): scroll reset, empty state, Near me ---------- */
+function scrollToSearch() {{
+  var w = document.getElementById('searchwrap'); if (!w) return;
+  var y = w.getBoundingClientRect().top + (window.scrollY || 0);
+  window.scrollTo({{top: Math.max(0, y), behavior: 'smooth'}});
+}}
+function updateEmpty(n) {{
+  var es = document.getElementById('emptystate'); if (!es) return;
+  var list = document.getElementById('list');
+  if (n > 0) {{ es.hidden = true; list.style.minHeight = ''; return; }}
+  var blockers = [], esc = '';
+  var needle = q.value.trim();
+  if (needle) {{ blockers.push('search \u201C' + needle + '\u201D'); esc += '<button type="button" data-empty="q">Clear search</button>'; }}
+  if (fam !== 'all') {{ var on = document.querySelector('.fbtn[data-fam].on'); blockers.push('family: ' + (on ? (on.getAttribute('data-label') || fam) : fam)); esc += '<button type="button" data-empty="fam">All families</button>'; }}
+  if (savedOnly) {{ blockers.push('saved only'); esc += '<button type="button" data-empty="saved">Show all markers</button>'; }}
+  if (nearOn) {{ blockers.push('Near me (' + (nearRadius === 'nearest' ? 'nearest 50' : nearRadius + ' mi') + ')'); esc += '<button type="button" data-empty="near">Turn off Near me</button>'; }}
+  document.getElementById('emptytext').textContent = 'Held back by: ' + (blockers.join(' \u00B7 ') || 'the current filters') + '. Lift one and the list comes back:';
+  document.getElementById('emptyescapes').innerHTML = esc + '<button type="button" data-empty="all">Clear all filters</button>';
+  es.hidden = false;
+  var w = document.getElementById('searchwrap');
+  if (w) {{ var qTop = w.getBoundingClientRect().top + (window.scrollY || 0); var gTop = list.getBoundingClientRect().top + (window.scrollY || 0); list.style.minHeight = Math.max(0, qTop + window.innerHeight - gTop) + 'px'; }}
+  es.querySelectorAll('[data-empty]').forEach(function(b) {{
+    b.addEventListener('click', function() {{
+      var k = b.getAttribute('data-empty');
+      if (k === 'q' || k === 'all') {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); }}
+      if (k === 'fam' || k === 'all') {{ fam = 'all'; document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === 'all'); }}); }}
+      if (k === 'saved' || k === 'all') {{ savedOnly = false; paintFavs(); }}
+      if (k === 'near' || k === 'all') {{ if (nearOn) {{ setNearOff(); return; }} }}
+      apply(); scrollToSearch();
+    }});
+  }});
+}}
+var NEARK = 'gcmarkers.near.v1', nearOn = false, nearPos = null, nearRadius = '25', nearSet = null;
+try {{ var _np = JSON.parse(localStorage.getItem(NEARK) || 'null'); if (_np) {{ nearOn = !!_np.on; nearRadius = String(_np.radius || '25'); }} }} catch (e) {{}}
+var nearBtn = document.getElementById('nearbtn'), nearBar = document.getElementById('nearbar'), nearMsg = document.getElementById('nearmsg');
+function saveNear() {{ try {{ localStorage.setItem(NEARK, JSON.stringify({{on: nearOn, radius: nearRadius}})); }} catch (e) {{}} }}
+function distMi(a, b, c, d) {{ var R = 3958.8, t = Math.PI / 180, dLa = (c - a) * t, dLo = (d - b) * t; var h = Math.pow(Math.sin(dLa / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin(dLo / 2), 2); return 2 * R * Math.asin(Math.sqrt(h)); }}
+function fmtD(d) {{ return d < 10 ? d.toFixed(1) : String(Math.round(d)); }}
+function nearOk(row) {{
+  if (!nearOn || !nearPos) return true;
+  if (row._dist == null) return false;
+  if (nearRadius === 'nearest') return !!nearSet[row.querySelector('.fav').getAttribute('data-fav')];
+  return row._dist <= +nearRadius;
+}}
+function sortRows() {{
+  var sorted = rows.slice().sort(function(a, b) {{
+    if (nearOn && nearPos) {{ var da = a._dist == null ? 1e9 : a._dist, db = b._dist == null ? 1e9 : b._dist; if (da !== db) return da - db; }}
+    return a._idx - b._idx;
+  }});
+  var list = document.getElementById('list');
+  sorted.forEach(function(r) {{ list.appendChild(r); }});
+}}
+function paintNear() {{
+  nearBtn.setAttribute('aria-pressed', nearOn ? 'true' : 'false');
+  nearBtn.classList.toggle('on', nearOn);
+  nearBar.hidden = !nearOn;
+  document.querySelectorAll('[data-near-radius]').forEach(function(b) {{ b.classList.toggle('on', b.getAttribute('data-near-radius') === nearRadius); }});
+  rows.forEach(function(row) {{
+    var sp = row.querySelector('.dist');
+    if (sp) sp.textContent = (nearOn && nearPos && row._dist != null) ? ' · 📍 ' + fmtD(row._dist) + ' mi' : '';
+  }});
+}}
+function showNearMsg(t) {{ nearMsg.textContent = t; nearMsg.hidden = !t; }}
+function computeNear() {{
+  rows.forEach(function(row) {{
+    var la = parseFloat(row.getAttribute('data-lat')), ln = parseFloat(row.getAttribute('data-lng'));
+    row._dist = (isFinite(la) && isFinite(ln)) ? distMi(nearPos.lat, nearPos.lng, la, ln) : null;
+  }});
+  var withD = rows.filter(function(r) {{ return r._dist != null; }}).sort(function(a, b) {{ return a._dist - b._dist; }});
+  nearSet = {{}};
+  withD.slice(0, 50).forEach(function(r) {{ nearSet[r.querySelector('.fav').getAttribute('data-fav')] = true; }});
+}}
+function setNearOff() {{ nearOn = false; nearPos = null; saveNear(); paintNear(); sortRows(); apply(); }}
+function requestNear(scroll) {{
+  if (!navigator.geolocation) {{ showNearMsg('This device cannot share its location, so Near me is unavailable here.'); if (nearOn) setNearOff(); return; }}
+  navigator.geolocation.getCurrentPosition(function(p) {{
+    nearPos = {{lat: p.coords.latitude, lng: p.coords.longitude}};
+    nearOn = true; saveNear(); showNearMsg(''); computeNear(); paintNear(); sortRows(); apply();
+    if (scroll) scrollToSearch();
+  }}, function(err) {{
+    if (nearOn && nearPos) {{ showNearMsg('Could not refresh your location - showing distances from the last fix.'); return; }}
+    if (nearOn) setNearOff();
+    showNearMsg(err && err.code === 1 ? 'Location is off for this page. Allow location access and tap Near me again - your list is unchanged.' : 'No location signal just now. Your list is unchanged - tap Near me to try again.');
+  }}, {{enableHighAccuracy: false, timeout: 10000, maximumAge: 300000}});
+}}
+nearBtn.addEventListener('click', function() {{ if (nearOn) setNearOff(); else requestNear(true); }});
+document.querySelectorAll('[data-near-radius]').forEach(function(b) {{
+  b.addEventListener('click', function() {{ nearRadius = b.getAttribute('data-near-radius'); saveNear(); paintNear(); apply(); scrollToSearch(); }});
+}});
+paintNear();
+if (nearOn) requestNear(false);
 paintFavs();
 updateCounts();
 updateMinibar();
@@ -504,7 +620,7 @@ def all_page(counties):
             label, color, _ = FAMILIES[mtype]
             chips.append(f'<span><span class="dot" style="background:{color}"></span>{esc(label)} — <strong>{fam_counts[mtype]}</strong></span>')
     btns = ['<button class="fbtn on" data-fam="all" data-label="All Families">All families<span class="fcount"></span></button>']
-    for mtype, (label, color, key) in FAMILIES.items():
+    for mtype, (label, color, key) in sorted(FAMILIES.items(), key=lambda kv: kv[1][0].lower()):
         if fam_counts.get(mtype):
             btns.append(f'<button class="fbtn" data-fam="{key}" data-label="{esc(label)}">{esc(label)}<span class="fcount"></span></button>')
     rows = []
@@ -516,9 +632,9 @@ def all_page(counties):
         thumb = (f'<img class="thumb" src="{esc(photo["photoUrl"])}" alt="" loading="lazy">'
                  if photo and photo.get("photoUrl") else "")
         rows.append(
-            f'<a class="mrow" href="{county_slug(county)}/{esc(r["slug"])}.html" data-fam="{key}" data-text="{esc(text)}">'
+            f'<a class="mrow" href="{county_slug(county)}/{esc(r["slug"])}.html" data-fam="{key}" data-text="{esc(text)}" data-lat="{r["latitude"]}" data-lng="{r["longitude"]}">'
             f'{thumb}<span class="txt"><span class="nm">{esc(r["name"])}</span>'
-            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}, {esc(county)} County</span><span class="fav" data-fav="{esc(r["slug"])}" role="button" tabindex="0" aria-pressed="false" aria-label="Save this marker">☆</span></a>')
+            f'<span class="meta" style="display:block"><span class="dot" style="background:{color}"></span>{esc(label)}{chl} · {esc(r["city"])}, {esc(county)} County<span class="dist"></span></span><span class="fav" data-fav="{esc(r["slug"])}" role="button" tabindex="0" aria-pressed="false" aria-label="Save this marker">☆</span></a>')
     return f"""{head('All markers — Reading the Roadside',
                      f'All {total} catalogued historical markers across the eight Gold Country counties on one searchable page.')}
 <p class="crumbs"><a href="index.html">&larr; The catalogue</a></p>
@@ -529,8 +645,10 @@ def all_page(counties):
 </header>
 <div class="fambreak">{''.join(chips)}</div>
 <div class="filters">
-  <input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers">
-  <div class="fbtns">{''.join(btns)}<button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button></div>
+  <div class="searchwrap" id="searchwrap"><input type="search" id="q" placeholder="Search by name, plaque text or place…" aria-label="Search markers"><button class="clear-q" id="clearq" type="button" aria-label="Clear search" title="Clear search">&#10005;</button></div>
+  <div class="fbtns">{''.join(btns)}<button class="fbtn favbtn" id="favbtn" type="button" aria-pressed="false">★ Saved</button><button class="fbtn nearbtn" id="nearbtn" type="button" aria-pressed="false">📍 Near me</button></div>
+  <div class="nearbar" id="nearbar" hidden><button class="fbtn" data-near-radius="5" type="button">5 mi</button><button class="fbtn" data-near-radius="10" type="button">10 mi</button><button class="fbtn" data-near-radius="25" type="button">25 mi</button><button class="fbtn" data-near-radius="50" type="button">50 mi</button><button class="fbtn" data-near-radius="nearest" type="button">Nearest 50</button></div>
+  <p class="nearmsg" id="nearmsg" hidden></p>
   <p class="showing" id="showing">Showing {total} of {total} markers · listed A–Z by name</p>
 </div>
 <button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
@@ -540,6 +658,7 @@ def all_page(counties):
 <div id="list">
 {''.join(rows)}
 </div>
+<div class="emptystate" id="emptystate" hidden><h2>Nothing matches those filters</h2><p id="emptytext"></p><div class="escapes" id="emptyescapes"></div></div>
 <footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026<br>
 <a href="index.html">Back to the catalogue</a></footer>
 </div>
@@ -547,17 +666,19 @@ def all_page(counties):
 var q = document.getElementById('q'), fam = 'all',
     rows = Array.prototype.slice.call(document.querySelectorAll('.mrow')),
     showing = document.getElementById('showing'), total = rows.length;
+rows.forEach(function(row, i) {{ row._idx = i; }});
 function apply() {{
   var needle = q.value.trim().toLowerCase(), n = 0;
   rows.forEach(function(row) {{
     var ok = (fam === 'all' || row.getAttribute('data-fam') === fam) &&
              (!needle || row.getAttribute('data-text').indexOf(needle) !== -1) &&
-             (!savedOnly || savedSet[row.querySelector('.fav').getAttribute('data-fav')]);
+             (!savedOnly || savedSet[row.querySelector('.fav').getAttribute('data-fav')]) &&
+             nearOk(row);
     row.classList.toggle('hidden', !ok);
     if (ok) n++;
   }});
-  showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · listed A–Z by name';
-  updateMinibar(); updateCounts();
+  showing.textContent = 'Showing ' + n + ' of ' + total + ' markers · ' + (nearOn ? 'nearest first' : 'listed A–Z by name');
+  updateMinibar(); updateCounts(); updateEmpty(n);
 }}
 function updateCounts() {{
   /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
@@ -573,13 +694,15 @@ function updateCounts() {{
   document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
     var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount');
     if (sp) sp.textContent = ' (' + (k === 'all' ? tally.all : (tally[k] || 0)) + ')';
+    b.classList.toggle('zero', (k === 'all' ? tally.all : (tally[k] || 0)) === 0);
   }});
 }}
-q.addEventListener('input', apply);
+q.addEventListener('input', function() {{ document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); }});
+document.getElementById('clearq').addEventListener('click', function() {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); }});
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
   b.addEventListener('click', function() {{
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.remove('on'); }});
-    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply();
+    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply(); scrollToSearch();
   }});
 }});
 var mbBar = document.getElementById('minibar'),
@@ -596,6 +719,7 @@ function updateMinibar() {{
   if (fam !== 'all') n++;
   if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
   if (savedOnly) {{ parts.push('\u2605 Saved'); n++; }}
+  if (nearOn) {{ parts.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
   mbText.textContent = parts.join(' \u00B7 ');
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
@@ -643,7 +767,99 @@ document.querySelectorAll('.fav').forEach(function(s) {{
   s.addEventListener('click', function(ev) {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }});
   s.addEventListener('keydown', function(ev) {{ if (ev.key === 'Enter' || ev.key === ' ') {{ ev.preventDefault(); ev.stopPropagation(); toggleFav(s.getAttribute('data-fav')); }} }});
 }});
-favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); }});
+favBtn.addEventListener('click', function() {{ savedOnly = !savedOnly; paintFavs(); apply(); scrollToSearch(); }});
+
+/* ---------- Places UX parity (Dec 13, 2026): scroll reset, empty state, Near me ---------- */
+function scrollToSearch() {{
+  var w = document.getElementById('searchwrap'); if (!w) return;
+  var y = w.getBoundingClientRect().top + (window.scrollY || 0);
+  window.scrollTo({{top: Math.max(0, y), behavior: 'smooth'}});
+}}
+function updateEmpty(n) {{
+  var es = document.getElementById('emptystate'); if (!es) return;
+  var list = document.getElementById('list');
+  if (n > 0) {{ es.hidden = true; list.style.minHeight = ''; return; }}
+  var blockers = [], esc = '';
+  var needle = q.value.trim();
+  if (needle) {{ blockers.push('search \u201C' + needle + '\u201D'); esc += '<button type="button" data-empty="q">Clear search</button>'; }}
+  if (fam !== 'all') {{ var on = document.querySelector('.fbtn[data-fam].on'); blockers.push('family: ' + (on ? (on.getAttribute('data-label') || fam) : fam)); esc += '<button type="button" data-empty="fam">All families</button>'; }}
+  if (savedOnly) {{ blockers.push('saved only'); esc += '<button type="button" data-empty="saved">Show all markers</button>'; }}
+  if (nearOn) {{ blockers.push('Near me (' + (nearRadius === 'nearest' ? 'nearest 50' : nearRadius + ' mi') + ')'); esc += '<button type="button" data-empty="near">Turn off Near me</button>'; }}
+  document.getElementById('emptytext').textContent = 'Held back by: ' + (blockers.join(' \u00B7 ') || 'the current filters') + '. Lift one and the list comes back:';
+  document.getElementById('emptyescapes').innerHTML = esc + '<button type="button" data-empty="all">Clear all filters</button>';
+  es.hidden = false;
+  var w = document.getElementById('searchwrap');
+  if (w) {{ var qTop = w.getBoundingClientRect().top + (window.scrollY || 0); var gTop = list.getBoundingClientRect().top + (window.scrollY || 0); list.style.minHeight = Math.max(0, qTop + window.innerHeight - gTop) + 'px'; }}
+  es.querySelectorAll('[data-empty]').forEach(function(b) {{
+    b.addEventListener('click', function() {{
+      var k = b.getAttribute('data-empty');
+      if (k === 'q' || k === 'all') {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); }}
+      if (k === 'fam' || k === 'all') {{ fam = 'all'; document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === 'all'); }}); }}
+      if (k === 'saved' || k === 'all') {{ savedOnly = false; paintFavs(); }}
+      if (k === 'near' || k === 'all') {{ if (nearOn) {{ setNearOff(); return; }} }}
+      apply(); scrollToSearch();
+    }});
+  }});
+}}
+var NEARK = 'gcmarkers.near.v1', nearOn = false, nearPos = null, nearRadius = '25', nearSet = null;
+try {{ var _np = JSON.parse(localStorage.getItem(NEARK) || 'null'); if (_np) {{ nearOn = !!_np.on; nearRadius = String(_np.radius || '25'); }} }} catch (e) {{}}
+var nearBtn = document.getElementById('nearbtn'), nearBar = document.getElementById('nearbar'), nearMsg = document.getElementById('nearmsg');
+function saveNear() {{ try {{ localStorage.setItem(NEARK, JSON.stringify({{on: nearOn, radius: nearRadius}})); }} catch (e) {{}} }}
+function distMi(a, b, c, d) {{ var R = 3958.8, t = Math.PI / 180, dLa = (c - a) * t, dLo = (d - b) * t; var h = Math.pow(Math.sin(dLa / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin(dLo / 2), 2); return 2 * R * Math.asin(Math.sqrt(h)); }}
+function fmtD(d) {{ return d < 10 ? d.toFixed(1) : String(Math.round(d)); }}
+function nearOk(row) {{
+  if (!nearOn || !nearPos) return true;
+  if (row._dist == null) return false;
+  if (nearRadius === 'nearest') return !!nearSet[row.querySelector('.fav').getAttribute('data-fav')];
+  return row._dist <= +nearRadius;
+}}
+function sortRows() {{
+  var sorted = rows.slice().sort(function(a, b) {{
+    if (nearOn && nearPos) {{ var da = a._dist == null ? 1e9 : a._dist, db = b._dist == null ? 1e9 : b._dist; if (da !== db) return da - db; }}
+    return a._idx - b._idx;
+  }});
+  var list = document.getElementById('list');
+  sorted.forEach(function(r) {{ list.appendChild(r); }});
+}}
+function paintNear() {{
+  nearBtn.setAttribute('aria-pressed', nearOn ? 'true' : 'false');
+  nearBtn.classList.toggle('on', nearOn);
+  nearBar.hidden = !nearOn;
+  document.querySelectorAll('[data-near-radius]').forEach(function(b) {{ b.classList.toggle('on', b.getAttribute('data-near-radius') === nearRadius); }});
+  rows.forEach(function(row) {{
+    var sp = row.querySelector('.dist');
+    if (sp) sp.textContent = (nearOn && nearPos && row._dist != null) ? ' · 📍 ' + fmtD(row._dist) + ' mi' : '';
+  }});
+}}
+function showNearMsg(t) {{ nearMsg.textContent = t; nearMsg.hidden = !t; }}
+function computeNear() {{
+  rows.forEach(function(row) {{
+    var la = parseFloat(row.getAttribute('data-lat')), ln = parseFloat(row.getAttribute('data-lng'));
+    row._dist = (isFinite(la) && isFinite(ln)) ? distMi(nearPos.lat, nearPos.lng, la, ln) : null;
+  }});
+  var withD = rows.filter(function(r) {{ return r._dist != null; }}).sort(function(a, b) {{ return a._dist - b._dist; }});
+  nearSet = {{}};
+  withD.slice(0, 50).forEach(function(r) {{ nearSet[r.querySelector('.fav').getAttribute('data-fav')] = true; }});
+}}
+function setNearOff() {{ nearOn = false; nearPos = null; saveNear(); paintNear(); sortRows(); apply(); }}
+function requestNear(scroll) {{
+  if (!navigator.geolocation) {{ showNearMsg('This device cannot share its location, so Near me is unavailable here.'); if (nearOn) setNearOff(); return; }}
+  navigator.geolocation.getCurrentPosition(function(p) {{
+    nearPos = {{lat: p.coords.latitude, lng: p.coords.longitude}};
+    nearOn = true; saveNear(); showNearMsg(''); computeNear(); paintNear(); sortRows(); apply();
+    if (scroll) scrollToSearch();
+  }}, function(err) {{
+    if (nearOn && nearPos) {{ showNearMsg('Could not refresh your location - showing distances from the last fix.'); return; }}
+    if (nearOn) setNearOff();
+    showNearMsg(err && err.code === 1 ? 'Location is off for this page. Allow location access and tap Near me again - your list is unchanged.' : 'No location signal just now. Your list is unchanged - tap Near me to try again.');
+  }}, {{enableHighAccuracy: false, timeout: 10000, maximumAge: 300000}});
+}}
+nearBtn.addEventListener('click', function() {{ if (nearOn) setNearOff(); else requestNear(true); }});
+document.querySelectorAll('[data-near-radius]').forEach(function(b) {{
+  b.addEventListener('click', function() {{ nearRadius = b.getAttribute('data-near-radius'); saveNear(); paintNear(); apply(); scrollToSearch(); }});
+}});
+paintNear();
+if (nearOn) requestNear(false);
 paintFavs();
 updateCounts();
 updateMinibar();
@@ -732,8 +948,8 @@ def patch_summary(counties):
         if "</style>" in src:
             src = src.replace("</style>", pill_css + "</style>", 1)
         fam_pills = ['<button class="fpill active" data-fam="all" onclick="setFam(\'all\')">All families</button>']
-        for idx, label in [(0, "CHL"), (1, "E Clampus Vitus"), (2, "Native Sons/Daughters"),
-                           (3, "County / Local"), (4, "Other")]:
+        for idx, label in [(0, "CHL"), (3, "County / Local"), (1, "E Clampus Vitus"),
+                           (2, "Native Sons/Daughters"), (4, "Other")]:
             fam_pills.append(
                 f'<button class="fpill" data-fam="{idx}" onclick="setFam(\'{idx}\')">{esc(label)}<span class="fcount"></span></button>')
         county_pills = ['<button class="cpill active" data-county="All" onclick="setCounty(\'All\')">All<span class="fcount"></span></button>']
@@ -742,7 +958,7 @@ def patch_summary(counties):
                 f'<button class="cpill" data-county="{esc(county)}" '
                 f'onclick="setCounty(\'{esc(county)}\')">{esc(county)}<span class="fcount"></span></button>')
         pills_html = (
-            '<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}</style>'
+            '<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}.fpill.zero,.cpill.zero{opacity:.55}.fpill.zero.active,.cpill.zero.active{opacity:1}</style>'
             '<div class="county-pills" role="group" aria-label="Filter the map by marker family">'
             '<span class="grouplabel">Family</span>' + "".join(fam_pills) + "</div>\n"
             '<div class="county-pills" role="group" aria-label="Filter the map by county">'
@@ -752,6 +968,9 @@ def patch_summary(counties):
         old_block = re.search(
             r"var bounds = \[\];.*?map\.fitBounds\(bounds, \{ padding: \[12, 12\] \}\);\n", src, re.S)
         if old_block:
+            # NOTE (Dec 13, 2026): the catalogue map's blue dot (reader
+            # location, permission-gated) lives in index.html beside the
+            # tileLayer line - it is not part of this replaced block.
             new_block = (
                 "var ALLB = [];\n"
                 "var GROUPS = {}, BOUNDS_BY = {}, MARKERS = [];\n"
@@ -781,8 +1000,8 @@ def patch_summary(counties):
                 "    if (SELC === 'All' || r.c === SELC) { fc[r.f] = (fc[r.f] || 0) + 1; fa++; }\n"
                 "    if (SELF === 'all' || r.f === SELF) { cc[r.c] = (cc[r.c] || 0) + 1; ca++; }\n"
                 "  });\n"
-                "  document.querySelectorAll('.fpill').forEach(function(b) { var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount'); if (sp) sp.textContent = ' (' + (k === 'all' ? fa : (fc[parseInt(k, 10)] || 0)) + ')'; });\n"
-                "  document.querySelectorAll('.cpill').forEach(function(b) { var k = b.getAttribute('data-county'), sp = b.querySelector('.fcount'); if (sp) sp.textContent = ' (' + (k === 'All' ? ca : (cc[k] || 0)) + ')'; });\n"
+                "  document.querySelectorAll('.fpill').forEach(function(b) { var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount'); var n = (k === 'all' ? fa : (fc[parseInt(k, 10)] || 0)); if (sp) sp.textContent = ' (' + n + ')'; b.classList.toggle('zero', n === 0); });\n"
+                "  document.querySelectorAll('.cpill').forEach(function(b) { var k = b.getAttribute('data-county'), sp = b.querySelector('.fcount'); var n = (k === 'All' ? ca : (cc[k] || 0)); if (sp) sp.textContent = ' (' + n + ')'; b.classList.toggle('zero', n === 0); });\n"
                 "}\n"
                 "function markActive(sel, attr, val) {\n"
                 "  var bs = document.querySelectorAll(sel);\n"

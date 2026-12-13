@@ -128,7 +128,7 @@ the single exception is a Lincoln Highway marker at Big Bend, which stands appro
 
 <h2><span class="no">§5</span>The map</h2>
 <p>All 1,305 markers, colour-coded by family. Tap or click a dot for the marker’s name, family, and county.</p>
-<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}</style><div class="county-pills" role="group" aria-label="Filter the map by marker family"><span class="grouplabel">Family</span><button class="fpill active" data-fam="all" onclick="setFam('all')">All families<span class="fcount"></span></button><button class="fpill" data-fam="0" onclick="setFam('0')">CHL<span class="fcount"></span></button><button class="fpill" data-fam="1" onclick="setFam('1')">E Clampus Vitus<span class="fcount"></span></button><button class="fpill" data-fam="2" onclick="setFam('2')">Native Sons/Daughters<span class="fcount"></span></button><button class="fpill" data-fam="3" onclick="setFam('3')">County / Local<span class="fcount"></span></button><button class="fpill" data-fam="4" onclick="setFam('4')">Other<span class="fcount"></span></button></div>
+<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}.fpill.zero,.cpill.zero{opacity:.55}.fpill.zero.active,.cpill.zero.active{opacity:1}</style><div class="county-pills" role="group" aria-label="Filter the map by marker family"><span class="grouplabel">Family</span><button class="fpill active" data-fam="all" onclick="setFam('all')">All families<span class="fcount"></span></button><button class="fpill" data-fam="0" onclick="setFam('0')">CHL<span class="fcount"></span></button><button class="fpill" data-fam="3" onclick="setFam('3')">County / Local<span class="fcount"></span></button><button class="fpill" data-fam="1" onclick="setFam('1')">E Clampus Vitus<span class="fcount"></span></button><button class="fpill" data-fam="2" onclick="setFam('2')">Native Sons/Daughters<span class="fcount"></span></button><button class="fpill" data-fam="4" onclick="setFam('4')">Other<span class="fcount"></span></button></div>
 <div class="county-pills" role="group" aria-label="Filter the map by county"><span class="grouplabel">County</span><button class="cpill active" data-county="All" onclick="setCounty('All')">All<span class="fcount"></span></button><button class="cpill" data-county="Amador" onclick="setCounty('Amador')">Amador<span class="fcount"></span></button><button class="cpill" data-county="Calaveras" onclick="setCounty('Calaveras')">Calaveras<span class="fcount"></span></button><button class="cpill" data-county="El Dorado" onclick="setCounty('El Dorado')">El Dorado<span class="fcount"></span></button><button class="cpill" data-county="Mariposa" onclick="setCounty('Mariposa')">Mariposa<span class="fcount"></span></button><button class="cpill" data-county="Nevada" onclick="setCounty('Nevada')">Nevada<span class="fcount"></span></button><button class="cpill" data-county="Placer" onclick="setCounty('Placer')">Placer<span class="fcount"></span></button><button class="cpill" data-county="Sierra" onclick="setCounty('Sierra')">Sierra<span class="fcount"></span></button><button class="cpill" data-county="Tuolumne" onclick="setCounty('Tuolumne')">Tuolumne<span class="fcount"></span></button></div>
 <div id="map"></div>
 <div class="maplegend"><span><span class="dot" style="background:#b8860b"></span>State landmarks (CHL)</span><span><span class="dot" style="background:#9a3b26"></span>E Clampus Vitus</span><span><span class="dot" style="background:#2e5e4e"></span>Native Sons/Daughters</span><span><span class="dot" style="background:#31597f"></span>County / Local</span><span><span class="dot" style="background:#8a8378"></span>Other organizations</span></div>
@@ -188,6 +188,20 @@ var FAMS = ["State landmarks (CHL)", "E Clampus Vitus", "Native Sons/Daughters",
 var COLORS = ["#b8860b", "#9a3b26", "#2e5e4e", "#31597f", "#8a8378"];
 var map = L.map('map');
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+/* Blue dot (Places standard, Dec 13, 2026): the reader's own location on
+   the catalogue map, maps-app style - only when location permission was
+   already granted; this page never prompts for it. */
+var dotLayer = L.layerGroup().addTo(map);
+function paintDot(lat, lng) {
+  dotLayer.clearLayers();
+  L.circleMarker([lat, lng], { radius: 14, stroke: false, fillColor: '#2f7cf6', fillOpacity: 0.18, interactive: false }).addTo(dotLayer);
+  L.circleMarker([lat, lng], { radius: 7, weight: 2.5, color: '#ffffff', fillColor: '#2f7cf6', fillOpacity: 1, interactive: false }).addTo(dotLayer);
+}
+if (navigator.permissions && navigator.permissions.query && navigator.geolocation) {
+  navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
+    if (st.state === 'granted') navigator.geolocation.getCurrentPosition(function(p) { paintDot(p.coords.latitude, p.coords.longitude); }, function() {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+  }).catch(function() {});
+}
 var ALLB = [];
 var GROUPS = {}, BOUNDS_BY = {}, MARKERS = [];
 PTS.forEach(function(p, i) {
@@ -216,8 +230,8 @@ function updateMapCounts() {
     if (SELC === 'All' || r.c === SELC) { fc[r.f] = (fc[r.f] || 0) + 1; fa++; }
     if (SELF === 'all' || r.f === SELF) { cc[r.c] = (cc[r.c] || 0) + 1; ca++; }
   });
-  document.querySelectorAll('.fpill').forEach(function(b) { var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount'); if (sp) sp.textContent = ' (' + (k === 'all' ? fa : (fc[parseInt(k, 10)] || 0)) + ')'; });
-  document.querySelectorAll('.cpill').forEach(function(b) { var k = b.getAttribute('data-county'), sp = b.querySelector('.fcount'); if (sp) sp.textContent = ' (' + (k === 'All' ? ca : (cc[k] || 0)) + ')'; });
+  document.querySelectorAll('.fpill').forEach(function(b) { var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount'); var n = (k === 'all' ? fa : (fc[parseInt(k, 10)] || 0)); if (sp) sp.textContent = ' (' + n + ')'; b.classList.toggle('zero', n === 0); });
+  document.querySelectorAll('.cpill').forEach(function(b) { var k = b.getAttribute('data-county'), sp = b.querySelector('.fcount'); var n = (k === 'All' ? ca : (cc[k] || 0)); if (sp) sp.textContent = ' (' + n + ')'; b.classList.toggle('zero', n === 0); });
 }
 function markActive(sel, attr, val) {
   var bs = document.querySelectorAll(sel);

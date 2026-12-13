@@ -46,6 +46,22 @@
   .fbtn { font-family:Helvetica,Arial,sans-serif; font-size:13px; border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; }
   .fbtn.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
   .fbtn .fcount { opacity:.72; font-weight:600; }
+  /* Places UX parity (Dec 13, 2026): zero-count pills quieted, search
+     clear button, Near me controls, empty state with escapes. */
+  .fbtn.zero { opacity:.55; }
+  .fbtn.zero.on { opacity:1; }
+  .searchwrap { position:relative; }
+  .filters .searchwrap input { padding-right:46px; }
+  .clear-q { position:absolute; top:50%; right:8px; transform:translateY(-50%); width:30px; height:30px; border:1px solid var(--rule); border-radius:50%; background:#fffdf8; color:var(--muted); font-size:14px; line-height:1; cursor:pointer; display:none; padding:0; }
+  .searchwrap.has-q .clear-q { display:block; }
+  .nearbar { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+  .nearmsg { font-family:Helvetica,Arial,sans-serif; font-size:13.5px; color:var(--accent); margin:8px 0 0; }
+  .mrow .dist { color:var(--accent); font-weight:700; }
+  .emptystate { border:1px dashed var(--rule); border-radius:10px; padding:22px 18px; text-align:center; font-family:Helvetica,Arial,sans-serif; margin-top:14px; }
+  .emptystate h2 { font-size:19px; margin:0 0 6px; }
+  .emptystate p { color:var(--muted); margin:0 0 12px; }
+  .emptystate .escapes { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .emptystate .escapes button { border:1px solid var(--rule); background:#fffdf8; border-radius:999px; padding:8px 14px; min-height:38px; font-size:13.5px; font-weight:600; cursor:pointer; font-family:inherit; color:var(--ink); }
   /* favorites (Dave, Dec 6, 2026): the saved-stars mechanism the events
      viewer and Places carry, in the catalogue's own dress — a star on
      every row, an on-device saved set shared across the catalogue's
@@ -111,7 +127,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612122309';</script>
+<script>window.__GC_BUILD__='202612131712';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
