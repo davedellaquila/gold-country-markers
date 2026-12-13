@@ -474,8 +474,13 @@ function onMinibarScroll() {{
 window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
 window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
 mbBar.addEventListener('click', function() {{
-  var f = document.querySelector('.filters'); if (!f) return;
-  var y = f.getBoundingClientRect().top + (window.scrollY || 0);
+  /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
+     inside the tap gesture so iOS raises the keyboard, then glide so the
+     search box sits at the viewport top. preventScroll keeps the focus
+     itself from jumping the page. */
+  var q = document.getElementById('q'); if (!q) return;
+  q.focus({{preventScroll: true}});
+  var y = q.getBoundingClientRect().top + (window.scrollY || 0);
   window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
 }});
 var SAVEDK = 'gcmarkers.saved.v1', savedSet = {{}}, savedOnly = false;
@@ -740,8 +745,13 @@ function onMinibarScroll() {{
 window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
 window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
 mbBar.addEventListener('click', function() {{
-  var f = document.querySelector('.filters'); if (!f) return;
-  var y = f.getBoundingClientRect().top + (window.scrollY || 0);
+  /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
+     inside the tap gesture so iOS raises the keyboard, then glide so the
+     search box sits at the viewport top. preventScroll keeps the focus
+     itself from jumping the page. */
+  var q = document.getElementById('q'); if (!q) return;
+  q.focus({{preventScroll: true}});
+  var y = q.getBoundingClientRect().top + (window.scrollY || 0);
   window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
 }});
 var SAVEDK = 'gcmarkers.saved.v1', savedSet = {{}}, savedOnly = false;
