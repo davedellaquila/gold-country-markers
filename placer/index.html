@@ -195,6 +195,15 @@ function updateCounts() {
 }
 q.addEventListener('input', function() { document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); });
 document.getElementById('clearq').addEventListener('click', function() { q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); });
+/* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
+   the browser's native find — fleet standing rule (Dave, 2026-12-16). */
+document.addEventListener('keydown', function(e){
+  if((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'F')){
+    e.preventDefault();
+    var inp = document.getElementById('q');
+    if(inp){ inp.focus(); inp.select(); }
+  }
+});
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {
   b.addEventListener('click', function() {
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) { x.classList.remove('on'); });
