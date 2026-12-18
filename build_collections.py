@@ -433,6 +433,8 @@ function updateCounts() {{
   }});
 }}
 q.addEventListener('input', function() {{ document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); }});
+/* Enter in the text filter lands on the results — fleet standing rule (Dave, 2026-12-17). */
+q.addEventListener('keydown', function(e) {{ if(e.key === 'Enter'){{ e.preventDefault(); scrollToSearch(); }} }});
 document.getElementById('clearq').addEventListener('click', function() {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); }});
 /* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
    the browser's native find — fleet standing rule (Dave, 2026-12-16). */
@@ -713,6 +715,8 @@ function updateCounts() {{
   }});
 }}
 q.addEventListener('input', function() {{ document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); }});
+/* Enter in the text filter lands on the results — fleet standing rule (Dave, 2026-12-17). */
+q.addEventListener('keydown', function(e) {{ if(e.key === 'Enter'){{ e.preventDefault(); scrollToSearch(); }} }});
 document.getElementById('clearq').addEventListener('click', function() {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); }});
 /* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
    the browser's native find — fleet standing rule (Dave, 2026-12-16). */
