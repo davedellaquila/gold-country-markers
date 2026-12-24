@@ -333,7 +333,7 @@ catalogue whose position could not be page-verified. Treat the pin as close, not
 <h2>Source</h2>
 <p>{src}</p>
 
-<footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026<br>
+<footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026 · From the <a href="https://fiddletowngazette.com/">Fiddletown Gazette</a><br>
 <a href="index.html">{esc(r['county'])} County markers</a> · <a href="../index.html">The catalogue</a></footer>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -394,7 +394,7 @@ def county_page(county, recs, cslug):
 {''.join(rows)}
 </div>
 <div class="emptystate" id="emptystate" hidden><h2>Nothing matches those filters</h2><p id="emptytext"></p><div class="escapes" id="emptyescapes"></div></div>
-<footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026<br>
+<footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026 · From the <a href="https://fiddletowngazette.com/">Fiddletown Gazette</a><br>
 <a href="../index.html">Back to the catalogue</a></footer>
 </div>
 <script>
@@ -676,7 +676,7 @@ def all_page(counties):
 {''.join(rows)}
 </div>
 <div class="emptystate" id="emptystate" hidden><h2>Nothing matches those filters</h2><p id="emptytext"></p><div class="escapes" id="emptyescapes"></div></div>
-<footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026<br>
+<footer>Reading the Roadside · The Gold Country Markers Catalogue · Compiled Nov 16, 2026 · From the <a href="https://fiddletowngazette.com/">Fiddletown Gazette</a><br>
 <a href="index.html">Back to the catalogue</a></footer>
 </div>
 <script>
