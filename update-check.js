@@ -5,12 +5,16 @@
    page carries window.__GC_BUILD__; this script fetches /version.json with
    cache:'no-store' on load and on every return to the foreground, and when
    the served build differs it reloads ONCE through a cache-busted ?v= URL.
+   The buster carries a unique r= token per reload (Dec 26, 2026 fix): a
+   fixed ?v= URL is served straight from the browser's HTTP cache on the
+   second navigation, so the pill's tap reloaded the same stale page
+   forever \u2014 every reload now uses a URL the browser has never seen.
    A session guard makes a second reload for the same build impossible; if
    the copy is somehow still stale after that, a quiet pill offers the
    refresh by tap. */
 (function(){
   var GUARD = 'gcdb.reloadedFor';
-  function bustUrl(v){ return location.pathname + '?v=' + v + location.hash; }
+  function bustUrl(v){ return location.pathname + '?v=' + v + '&r=' + Date.now() + location.hash; }
   function showPill(v){
     if(document.getElementById('upd-pill')) return;
     var b = document.createElement('button');
