@@ -145,7 +145,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612261710';</script>
+<script>window.__GC_BUILD__='202612261741';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -215,6 +215,11 @@
 var m = L.map('minimap').setView([38.395383, -120.800583], 13);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(m);
 L.circleMarker([38.395383, -120.800583], { radius: 7, weight: 2, color: '#2b2620', fillColor: '#2e5e4e', fillOpacity: 0.9 }).addTo(m);
+var dotLayer = L.layerGroup().addTo(m);
+function paintDot(lat, lng) { dotLayer.clearLayers(); L.circleMarker([lat, lng], { radius: 14, stroke: false, fillColor: '#2f7cf6', fillOpacity: 0.18, interactive: false }).addTo(dotLayer); L.circleMarker([lat, lng], { radius: 7, weight: 2.5, color: '#ffffff', fillColor: '#2f7cf6', fillOpacity: 1, interactive: false }).addTo(dotLayer); try { if (m.distance([lat, lng], [38.395383, -120.800583]) <= 40234) m.fitBounds(L.latLngBounds([[lat, lng], [38.395383, -120.800583]]), { padding: [30, 30], maxZoom: 13 }); } catch(e) {} }
+function geoGrantedBefore() { try { return localStorage.getItem('gcloc.geoGranted.v1')==='1'; } catch(e) { return false; } }
+function fetchDot() { if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(function(p) { try { localStorage.setItem('gcloc.geoGranted.v1','1'); } catch(e) {} paintDot(p.coords.latitude, p.coords.longitude); }, function(err) { if (err && err.code===1) { try { localStorage.removeItem('gcloc.geoGranted.v1'); } catch(e) {} } }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }); }
+if (navigator.permissions && navigator.permissions.query) { navigator.permissions.query({ name: 'geolocation' }).then(function(st) { if (st.state==='granted' || (st.state==='prompt' && geoGrantedBefore())) fetchDot(); else if (st.state==='denied') { try { localStorage.removeItem('gcloc.geoGranted.v1'); } catch(e) {} } }).catch(function() { if (geoGrantedBefore()) fetchDot(); }); } else if (geoGrantedBefore()) fetchDot();
 </script>
 </body>
 </html>

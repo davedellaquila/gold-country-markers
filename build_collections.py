@@ -358,6 +358,11 @@ catalogue whose position could not be page-verified. Treat the pin as close, not
 var m = L.map('minimap').setView([{lat}, {lon}], 13);
 L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{ maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }}).addTo(m);
 L.circleMarker([{lat}, {lon}], {{ radius: 7, weight: 2, color: '#2b2620', fillColor: '{color}', fillOpacity: 0.9 }}).addTo(m);
+var dotLayer = L.layerGroup().addTo(m);
+function paintDot(lat, lng) {{ dotLayer.clearLayers(); L.circleMarker([lat, lng], {{ radius: 14, stroke: false, fillColor: '#2f7cf6', fillOpacity: 0.18, interactive: false }}).addTo(dotLayer); L.circleMarker([lat, lng], {{ radius: 7, weight: 2.5, color: '#ffffff', fillColor: '#2f7cf6', fillOpacity: 1, interactive: false }}).addTo(dotLayer); try {{ if (m.distance([lat, lng], [{lat}, {lon}]) <= 40234) m.fitBounds(L.latLngBounds([[lat, lng], [{lat}, {lon}]]), {{ padding: [30, 30], maxZoom: 13 }}); }} catch(e) {{}} }}
+function geoGrantedBefore() {{ try {{ return localStorage.getItem('gcloc.geoGranted.v1')==='1'; }} catch(e) {{ return false; }} }}
+function fetchDot() {{ if (!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(function(p) {{ try {{ localStorage.setItem('gcloc.geoGranted.v1','1'); }} catch(e) {{}} paintDot(p.coords.latitude, p.coords.longitude); }}, function(err) {{ if (err && err.code===1) {{ try {{ localStorage.removeItem('gcloc.geoGranted.v1'); }} catch(e) {{}} }} }}, {{ enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }}); }}
+if (navigator.permissions && navigator.permissions.query) {{ navigator.permissions.query({{ name: 'geolocation' }}).then(function(st) {{ if (st.state==='granted' || (st.state==='prompt' && geoGrantedBefore())) fetchDot(); else if (st.state==='denied') {{ try {{ localStorage.removeItem('gcloc.geoGranted.v1'); }} catch(e) {{}} }} }}).catch(function() {{ if (geoGrantedBefore()) fetchDot(); }}); }} else if (geoGrantedBefore()) fetchDot();
 </script>
 </body>
 </html>""")
@@ -655,6 +660,7 @@ function requestNear(scroll) {{
   if (!navigator.geolocation) {{ showNearMsg('This device cannot share its location, so Near me is unavailable here.'); if (nearOn) setNearOff(); return; }}
   navigator.geolocation.getCurrentPosition(function(p) {{
     nearPos = {{lat: p.coords.latitude, lng: p.coords.longitude}};
+    try {{ localStorage.setItem('gcloc.geoGranted.v1','1'); }} catch(e) {{}}
     nearOn = true; saveNear(); showNearMsg(''); computeNear(); paintNear(); sortRows(); apply();
     if (scroll) scrollToSearch();
   }}, function(err) {{
@@ -978,6 +984,7 @@ function requestNear(scroll) {{
   if (!navigator.geolocation) {{ showNearMsg('This device cannot share its location, so Near me is unavailable here.'); if (nearOn) setNearOff(); return; }}
   navigator.geolocation.getCurrentPosition(function(p) {{
     nearPos = {{lat: p.coords.latitude, lng: p.coords.longitude}};
+    try {{ localStorage.setItem('gcloc.geoGranted.v1','1'); }} catch(e) {{}}
     nearOn = true; saveNear(); showNearMsg(''); computeNear(); paintNear(); sortRows(); apply();
     if (scroll) scrollToSearch();
   }}, function(err) {{

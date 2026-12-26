@@ -197,10 +197,22 @@ function paintDot(lat, lng) {
   L.circleMarker([lat, lng], { radius: 14, stroke: false, fillColor: '#2f7cf6', fillOpacity: 0.18, interactive: false }).addTo(dotLayer);
   L.circleMarker([lat, lng], { radius: 7, weight: 2.5, color: '#ffffff', fillColor: '#2f7cf6', fillOpacity: 1, interactive: false }).addTo(dotLayer);
 }
-if (navigator.permissions && navigator.permissions.query && navigator.geolocation) {
-  navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
-    if (st.state === 'granted') navigator.geolocation.getCurrentPosition(function(p) { paintDot(p.coords.latitude, p.coords.longitude); }, function() {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
-  }).catch(function() {});
+function geoGrantedBefore() { try { return localStorage.getItem('gcloc.geoGranted.v1')==='1'; } catch(e) { return false; } }
+function forgetGeoGrant() { try { localStorage.removeItem('gcloc.geoGranted.v1'); } catch(e) {} }
+function fetchDot() {
+  navigator.geolocation.getCurrentPosition(function(p) { try { localStorage.setItem('gcloc.geoGranted.v1','1'); } catch(e) {} paintDot(p.coords.latitude, p.coords.longitude); }, function(err) { if (err && err.code===1) forgetGeoGrant(); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+}
+/* Remembered-grant fallback (Dec 26, 2026, fleet rule): iOS can keep
+   reporting 'prompt' after a grant, so a grant remembered on-device (set
+   by any successful fix on this origin) also authorizes the silent fetch;
+   a revoked permission fails with code 1 and clears the memory. */
+if (navigator.geolocation) {
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
+      if (st.state === 'granted' || (st.state === 'prompt' && geoGrantedBefore())) fetchDot();
+      else if (st.state === 'denied') forgetGeoGrant();
+    }).catch(function() { if (geoGrantedBefore()) fetchDot(); });
+  } else if (geoGrantedBefore()) fetchDot();
 }
 var ALLB = [];
 var GROUPS = {}, BOUNDS_BY = {}, MARKERS = [], VISREC = [];

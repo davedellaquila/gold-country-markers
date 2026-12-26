@@ -144,7 +144,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612261710';</script>
+<script>window.__GC_BUILD__='202612261741';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -416,6 +416,7 @@ function requestNear(scroll) {
   if (!navigator.geolocation) { showNearMsg('This device cannot share its location, so Near me is unavailable here.'); if (nearOn) setNearOff(); return; }
   navigator.geolocation.getCurrentPosition(function(p) {
     nearPos = {lat: p.coords.latitude, lng: p.coords.longitude};
+    try { localStorage.setItem('gcloc.geoGranted.v1','1'); } catch(e) {}
     nearOn = true; saveNear(); showNearMsg(''); computeNear(); paintNear(); sortRows(); apply();
     if (scroll) scrollToSearch();
   }, function(err) {
