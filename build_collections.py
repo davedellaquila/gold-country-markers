@@ -123,9 +123,22 @@ BASE_CSS = """
      it returns. The block itself never resizes. */
   .minibar { display:flex; position:fixed; top:max(8px, env(safe-area-inset-top)); left:50%; transform:translate(-50%,-130%); width:min(824px, calc(100% - 36px)); z-index:55; align-items:center; gap:10px; background:transparent; border:1px solid transparent; border-radius:999px; padding:9px 8px 9px 16px; font-family:Helvetica,Arial,sans-serif; font-size:14px; color:var(--ink); cursor:pointer; text-align:left; min-height:44px; box-shadow:none; pointer-events:none; transition:transform .24s ease; }
   .minibar.show { transform:translate(-50%,0); pointer-events:auto; }
-  .minibar-text { flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:5px 12px; box-shadow:0 2px 8px rgba(0,0,0,.20); }
+  .minibar-text { flex:1 1 auto; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; font-weight:600; background:transparent; border:none; padding:0; box-shadow:none; min-width:0; }
+  .mb-pill { border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:999px; padding:3px 10px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.20); }
+  .mb-pill.on { border-color:var(--accent); }
+  .mb-pill .car { font-size:10px; opacity:.65; }
+  .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:3px 10px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mb-menu { position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:52vh; overflow:auto; background:#fffdf8; border:1px solid var(--rule); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:6px; z-index:70; text-align:left; }
+  #mb-menu[hidden] { display:none; }
+  .mb-item { display:flex; align-items:center; gap:8px; width:100%; border:none; background:none; color:var(--ink); font:inherit; font-size:14.5px; padding:9px 10px; border-radius:9px; cursor:pointer; text-align:left; min-height:40px; }
+  .mb-item:hover { background:var(--paper); }
+  .mb-item .fi-label { flex:1 1 auto; }
+  .mb-item .fi-n { color:var(--muted); font-size:13px; }
+  .mb-item .fi-check { color:var(--accent); font-weight:700; }
+  .mb-item.sel { font-weight:700; }
+  .mb-item.zero { opacity:.55; }
   .minibar-cta { flex:none; display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ink); border:1px solid var(--rule); border-radius:999px; padding:5px 12px; background:var(--paper); box-shadow:0 2px 8px rgba(0,0,0,.20); }
-  @media (max-width:560px) { .minibar { gap:6px; padding-left:8px; padding-right:6px; } .minibar-text { padding:4px 10px; } .minibar-cta { padding:4px 9px; font-size:13px; } }
+  @media (max-width:560px) { .minibar { gap:6px; padding-left:8px; padding-right:6px; } .minibar-cta { padding:4px 9px; font-size:13px; } .mb-pill { font-size:12.5px; padding:2px 8px; } .mb-pill .car { display:none; } .mb-extras { font-size:12.5px; padding:2px 8px; } }
   .minibar-n { background:var(--ink); color:var(--paper); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; }
   .minibar.fs-fit1 .minibar-text { font-size:12.5px; }
   .minibar.fs-fit2 .minibar-text { font-size:11px; }
@@ -166,7 +179,8 @@ BASE_CSS = """
   @media (prefers-color-scheme: dark) {
     :root { --paper:#16130f; --ink:#ede4d3; --muted:#a79b85; --rule:#453d2f; --accent:#e08a6d; --gold:#d9a92c; }
     .badge, .note, .plaque, .filters input, .fbtn { background:#221e18; }
-    .minibar-text { background:#221e18; }
+    .mb-pill, .mb-extras { background:#221e18; }
+    #mb-menu { background:#221e18; }
     .badge.chl, .chltag { color:var(--gold); }
     a.mrow:hover { background:#221e18; }
     .plaque-photo img, a.mrow img.thumb { background:#221e18; }
@@ -388,10 +402,11 @@ def county_page(county, recs, cslug):
   <p class="nearmsg" id="nearmsg" hidden></p>
   <p class="showing" id="showing">Showing {len(recs)} of {len(recs)} markers · listed A–Z by name</p>
 </div>
-<button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
+<div class="minibar" id="minibar" aria-label="Back to the filters">
   <span class="minibar-text" id="minibar-text">All Families</span>
-  <span class="minibar-cta">Filters <span class="minibar-n" id="minibar-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
-</button>
+  <span class="minibar-cta" id="minibar-cta">Filters <span class="minibar-n" id="minibar-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
+  <div id="mb-menu" hidden></div>
+</div>
 <div id="list">
 {''.join(rows)}
 </div>
@@ -456,24 +471,61 @@ document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
 var mbBar = document.getElementById('minibar'),
     mbText = document.getElementById('minibar-text'),
     mbBadge = document.getElementById('minibar-n'), mbTicking = false;
+function mbEsc(s) {{ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }}
 function updateMinibar() {{
   /* Every section named with its selected value, defaults included
      (Dave, Dec 6, 2026): All Families at default, plus the search
-     term when present. One row; the panel steps its font down rather
-     than wrapping or dropping a section. */
+     term when present. The family segment is a pill that doubles as
+     a menu (fleet rollout, Dave, Dec 26, 2026); the rest rides as a
+     trailing text chip. */
   var famLabel = 'All Families';
   document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.getAttribute('data-label') || x.textContent.trim(); }});
-  var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
+  var needle = q.value.trim(), n = 0;
   if (fam !== 'all') n++;
-  if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
-  if (savedOnly) {{ parts.push('\u2605 Saved'); n++; }}
-  if (nearOn) {{ parts.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
-  mbText.textContent = parts.join(' \u00B7 ');
+  var extras = [];
+  if (needle) {{ extras.push('\u201C' + needle + '\u201D'); n++; }}
+  if (savedOnly) {{ extras.push('\u2605 Saved'); n++; }}
+  if (nearOn) {{ extras.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + '" data-seg="fam">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
+  var pill = mbText.querySelector('.mb-pill');
+  if (pill) pill.addEventListener('click', function(e) {{ e.stopPropagation(); toggleMbMenu(); }});
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
   if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit1');
   if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit2');
 }}
+/* ---------- Minimized-bar family menu ---------- */
+var mbMenuOpen = false;
+function buildMbMenu() {{
+  var menu = document.getElementById('mb-menu'); if (!menu) return;
+  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  rows.forEach(function(row) {{
+    if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
+    if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
+    tally.all++;
+    var f = row.getAttribute('data-fam'); tally[f] = (tally[f] || 0) + 1;
+  }});
+  var html = '';
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
+    var k = b.getAttribute('data-fam'), label = b.getAttribute('data-label') || b.textContent.trim();
+    var count = k === 'all' ? tally.all : (tally[k] || 0);
+    var sel = fam === k;
+    html += '<button type="button" class="mb-item' + (sel ? ' sel' : '') + ((count === 0 && !sel) ? ' zero' : '') + '" data-v="' + k + '"><span class="fi-label">' + mbEsc(label) + '</span>' + (sel ? '<span class="fi-check">&#10003;</span>' : '<span class="fi-n">' + count + '</span>') + '</button>';
+  }});
+  menu.innerHTML = html;
+  menu.querySelectorAll('button.mb-item').forEach(function(b) {{
+    b.addEventListener('click', function(e) {{
+      e.stopPropagation();
+      var v = b.getAttribute('data-v');
+      document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === v); }});
+      fam = v; closeMbMenu(); apply();
+    }});
+  }});
+}}
+function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; }} }}
+function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; }}
+document.addEventListener('click', function(e) {{ if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); }});
+document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeMbMenu(); }});
 function onMinibarScroll() {{
   if (mbTicking) return;
   mbTicking = true;
@@ -482,12 +534,14 @@ function onMinibarScroll() {{
     var f = document.querySelector('.filters'); if (!f) return;
     var bottom = f.getBoundingClientRect().bottom;
     if (bottom <= 72) mbBar.classList.add('show');
-    else if (bottom > 140) mbBar.classList.remove('show');
+    else if (bottom > 140) {{ mbBar.classList.remove('show'); closeMbMenu(); }}
   }});
 }}
 window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
 window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
-mbBar.addEventListener('click', function() {{
+mbBar.addEventListener('click', function(e) {{
+  if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu'))) return;
+  closeMbMenu();
   /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
      inside the tap gesture so iOS raises the keyboard, then glide so the
      search box sits at the viewport top. preventScroll keeps the focus
@@ -670,10 +724,11 @@ def all_page(counties):
   <p class="nearmsg" id="nearmsg" hidden></p>
   <p class="showing" id="showing">Showing {total} of {total} markers · listed A–Z by name</p>
 </div>
-<button type="button" class="minibar" id="minibar" aria-label="Back to the filters">
+<div class="minibar" id="minibar" aria-label="Back to the filters">
   <span class="minibar-text" id="minibar-text">All Families</span>
-  <span class="minibar-cta">Filters <span class="minibar-n" id="minibar-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
-</button>
+  <span class="minibar-cta" id="minibar-cta">Filters <span class="minibar-n" id="minibar-n" hidden>0</span> <span aria-hidden="true">&#9652;</span></span>
+  <div id="mb-menu" hidden></div>
+</div>
 <div id="list">
 {''.join(rows)}
 </div>
@@ -738,24 +793,61 @@ document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
 var mbBar = document.getElementById('minibar'),
     mbText = document.getElementById('minibar-text'),
     mbBadge = document.getElementById('minibar-n'), mbTicking = false;
+function mbEsc(s) {{ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }}
 function updateMinibar() {{
   /* Every section named with its selected value, defaults included
      (Dave, Dec 6, 2026): All Families at default, plus the search
-     term when present. One row; the panel steps its font down rather
-     than wrapping or dropping a section. */
+     term when present. The family segment is a pill that doubles as
+     a menu (fleet rollout, Dave, Dec 26, 2026); the rest rides as a
+     trailing text chip. */
   var famLabel = 'All Families';
   document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ if (x.classList.contains('on')) famLabel = x.getAttribute('data-label') || x.textContent.trim(); }});
-  var needle = q.value.trim(), parts = [fam === 'all' ? 'All Families' : famLabel], n = 0;
+  var needle = q.value.trim(), n = 0;
   if (fam !== 'all') n++;
-  if (needle) {{ parts.push('\u201C' + needle + '\u201D'); n++; }}
-  if (savedOnly) {{ parts.push('\u2605 Saved'); n++; }}
-  if (nearOn) {{ parts.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
-  mbText.textContent = parts.join(' \u00B7 ');
+  var extras = [];
+  if (needle) {{ extras.push('\u201C' + needle + '\u201D'); n++; }}
+  if (savedOnly) {{ extras.push('\u2605 Saved'); n++; }}
+  if (nearOn) {{ extras.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + '" data-seg="fam">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
+  var pill = mbText.querySelector('.mb-pill');
+  if (pill) pill.addEventListener('click', function(e) {{ e.stopPropagation(); toggleMbMenu(); }});
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
   if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit1');
   if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit2');
 }}
+/* ---------- Minimized-bar family menu ---------- */
+var mbMenuOpen = false;
+function buildMbMenu() {{
+  var menu = document.getElementById('mb-menu'); if (!menu) return;
+  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  rows.forEach(function(row) {{
+    if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
+    if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
+    tally.all++;
+    var f = row.getAttribute('data-fam'); tally[f] = (tally[f] || 0) + 1;
+  }});
+  var html = '';
+  document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
+    var k = b.getAttribute('data-fam'), label = b.getAttribute('data-label') || b.textContent.trim();
+    var count = k === 'all' ? tally.all : (tally[k] || 0);
+    var sel = fam === k;
+    html += '<button type="button" class="mb-item' + (sel ? ' sel' : '') + ((count === 0 && !sel) ? ' zero' : '') + '" data-v="' + k + '"><span class="fi-label">' + mbEsc(label) + '</span>' + (sel ? '<span class="fi-check">&#10003;</span>' : '<span class="fi-n">' + count + '</span>') + '</button>';
+  }});
+  menu.innerHTML = html;
+  menu.querySelectorAll('button.mb-item').forEach(function(b) {{
+    b.addEventListener('click', function(e) {{
+      e.stopPropagation();
+      var v = b.getAttribute('data-v');
+      document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === v); }});
+      fam = v; closeMbMenu(); apply();
+    }});
+  }});
+}}
+function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; }} }}
+function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; }}
+document.addEventListener('click', function(e) {{ if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); }});
+document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeMbMenu(); }});
 function onMinibarScroll() {{
   if (mbTicking) return;
   mbTicking = true;
@@ -764,12 +856,14 @@ function onMinibarScroll() {{
     var f = document.querySelector('.filters'); if (!f) return;
     var bottom = f.getBoundingClientRect().bottom;
     if (bottom <= 72) mbBar.classList.add('show');
-    else if (bottom > 140) mbBar.classList.remove('show');
+    else if (bottom > 140) {{ mbBar.classList.remove('show'); closeMbMenu(); }}
   }});
 }}
 window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
 window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
-mbBar.addEventListener('click', function() {{
+mbBar.addEventListener('click', function(e) {{
+  if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu'))) return;
+  closeMbMenu();
   /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
      inside the tap gesture so iOS raises the keyboard, then glide so the
      search box sits at the viewport top. preventScroll keeps the focus
