@@ -126,6 +126,7 @@ BASE_CSS = """
   .minibar-text { flex:1 1 auto; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; font-weight:600; background:transparent; border:none; padding:0; box-shadow:none; min-width:0; }
   .mb-pill { border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:999px; padding:3px 10px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.20); }
   .mb-pill.on { border-color:var(--accent); }
+  .mb-pill.open { outline:2px solid var(--accent); outline-offset:-2px; }
   .mb-pill .car { font-size:10px; opacity:.65; }
   .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:3px 10px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #mb-menu { position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:52vh; overflow:auto; background:#fffdf8; border:1px solid var(--rule); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:6px; z-index:70; text-align:left; }
@@ -486,7 +487,7 @@ function updateMinibar() {{
   if (needle) {{ extras.push('\u201C' + needle + '\u201D'); n++; }}
   if (savedOnly) {{ extras.push('\u2605 Saved'); n++; }}
   if (nearOn) {{ extras.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
-  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + '" data-seg="fam">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
   var pill = mbText.querySelector('.mb-pill');
   if (pill) pill.addEventListener('click', function(e) {{ e.stopPropagation(); toggleMbMenu(); }});
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
@@ -522,8 +523,9 @@ function buildMbMenu() {{
     }});
   }});
 }}
-function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; }} }}
-function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; }}
+function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); }} }}
+function paintMbOpen() {{ var pill = mbText.querySelector('.mb-pill'); if (pill) {{ pill.classList.toggle('open', mbMenuOpen); pill.setAttribute('aria-expanded', mbMenuOpen ? 'true' : 'false'); }} }}
+function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; paintMbOpen(); }}
 document.addEventListener('click', function(e) {{ if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); }});
 document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeMbMenu(); }});
 function onMinibarScroll() {{
@@ -808,7 +810,7 @@ function updateMinibar() {{
   if (needle) {{ extras.push('\u201C' + needle + '\u201D'); n++; }}
   if (savedOnly) {{ extras.push('\u2605 Saved'); n++; }}
   if (nearOn) {{ extras.push('Near me \u00B7 ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }}
-  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + '" data-seg="fam">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
   var pill = mbText.querySelector('.mb-pill');
   if (pill) pill.addEventListener('click', function(e) {{ e.stopPropagation(); toggleMbMenu(); }});
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
@@ -844,8 +846,9 @@ function buildMbMenu() {{
     }});
   }});
 }}
-function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; }} }}
-function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; }}
+function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); }} }}
+function paintMbOpen() {{ var pill = mbText.querySelector('.mb-pill'); if (pill) {{ pill.classList.toggle('open', mbMenuOpen); pill.setAttribute('aria-expanded', mbMenuOpen ? 'true' : 'false'); }} }}
+function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; paintMbOpen(); }}
 document.addEventListener('click', function(e) {{ if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); }});
 document.addEventListener('keydown', function(e) {{ if (e.key === 'Escape') closeMbMenu(); }});
 function onMinibarScroll() {{
