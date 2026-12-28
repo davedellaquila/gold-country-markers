@@ -187,7 +187,34 @@ var SLUGS = ["amador/amador-city-cemetery", "amador/bunker-hill-mine", "amador/i
 var FAMS = ["State landmarks (CHL)", "E Clampus Vitus", "Native Sons/Daughters", "County / Local", "Other organizations"];
 var COLORS = ["#b8860b", "#9a3b26", "#2e5e4e", "#31597f", "#8a8378"];
 var map = L.map('map');
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+var ROAD_LUT = (function(){ var lut = new Uint8ClampedArray(256);
+  var pts = [[0,0],[217,217],[230,216],[242,226],[249,240],[255,255]];
+  for (var i = 0; i < 256; i++) { var y = i;
+    for (var j = 0; j < pts.length - 1; j++) { var a = pts[j], b = pts[j+1];
+      if (i >= a[0] && i <= b[0]) { var t = (i - a[0]) / ((b[0] - a[0]) || 1); t = t * t * (3 - 2 * t); y = a[1] + (b[1] - a[1]) * t; break; } }
+    lut[i] = y; }
+  return lut; })();
+(function(){
+  var layer = L.gridLayer({ maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' });
+  layer.createTile = function(coords, done){
+    var tile = document.createElement('canvas'); tile.width = 256; tile.height = 256;
+    var img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      var ctx = tile.getContext('2d');
+      try {
+        ctx.drawImage(img, 0, 0);
+        var id = ctx.getImageData(0, 0, 256, 256), d = id.data;
+        for (var i = 0; i < d.length; i += 4) { d[i] = ROAD_LUT[d[i]]; d[i+1] = ROAD_LUT[d[i+1]]; d[i+2] = ROAD_LUT[d[i+2]]; }
+        ctx.putImageData(id, 0, 0);
+      } catch (e) { try { ctx.drawImage(img, 0, 0); } catch (e2) {} }
+      done(null, tile);
+    };
+    img.onerror = function(){ done(new Error('tile load error'), tile); };
+    img.src = 'https://tile.openstreetmap.org/' + coords.z + '/' + coords.x + '/' + coords.y + '.png';
+    return tile;
+  };
+  return layer;
+})().addTo(map);
 /* Blue dot (Places standard, Dec 13, 2026): the reader's own location on
    the catalogue map, maps-app style - only when location permission was
    already granted; this page never prompts for it. */
