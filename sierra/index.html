@@ -146,7 +146,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612281946';</script>
+<script>window.__GC_BUILD__='202612282000';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -343,7 +343,7 @@ mbBar.addEventListener('click', function(e) {
   var q = document.getElementById('q'); if (!q) return;
   q.focus({preventScroll: true});
   var y = q.getBoundingClientRect().top + (window.scrollY || 0);
-  window.scrollTo({top: Math.max(0, y - 8), behavior: 'smooth'});
+  window.scrollTo({top: Math.max(0, y - 12), behavior: 'smooth'});
 });
 var SAVEDK = 'gcmarkers.saved.v1', savedSet = {}, savedOnly = false;
 try { savedSet = JSON.parse(localStorage.getItem(SAVEDK) || '{}') || {}; } catch (e) { savedSet = {}; }

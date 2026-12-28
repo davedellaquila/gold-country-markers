@@ -614,7 +614,7 @@ mbBar.addEventListener('click', function(e) {{
   var q = document.getElementById('q'); if (!q) return;
   q.focus({{preventScroll: true}});
   var y = q.getBoundingClientRect().top + (window.scrollY || 0);
-  window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
+  window.scrollTo({{top: Math.max(0, y - 12), behavior: 'smooth'}});
 }});
 var SAVEDK = 'gcmarkers.saved.v1', savedSet = {{}}, savedOnly = false;
 try {{ savedSet = JSON.parse(localStorage.getItem(SAVEDK) || '{{}}') || {{}}; }} catch (e) {{ savedSet = {{}}; }}
@@ -967,7 +967,7 @@ mbBar.addEventListener('click', function(e) {{
   var q = document.getElementById('q'); if (!q) return;
   q.focus({{preventScroll: true}});
   var y = q.getBoundingClientRect().top + (window.scrollY || 0);
-  window.scrollTo({{top: Math.max(0, y - 8), behavior: 'smooth'}});
+  window.scrollTo({{top: Math.max(0, y - 12), behavior: 'smooth'}});
 }});
 var SAVEDK = 'gcmarkers.saved.v1', savedSet = {{}}, savedOnly = false;
 try {{ savedSet = JSON.parse(localStorage.getItem(SAVEDK) || '{{}}') || {{}}; }} catch (e) {{ savedSet = {{}}; }}
