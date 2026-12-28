@@ -146,7 +146,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612282000';</script>
+<script>window.__GC_BUILD__='202612282005';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -332,6 +332,8 @@ function onMinibarScroll() {
   });
 }
 window.addEventListener('scroll', onMinibarScroll, {passive: true});
+window.addEventListener('pageshow', onMinibarScroll);
+onMinibarScroll();
 window.addEventListener('touchmove', onMinibarScroll, {passive: true});
 mbBar.addEventListener('click', function(e) {
   if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu') || e.target.closest('.pillx'))) return;

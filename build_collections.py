@@ -603,6 +603,8 @@ function onMinibarScroll() {{
   }});
 }}
 window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
+window.addEventListener('pageshow', onMinibarScroll);
+onMinibarScroll();
 window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
 mbBar.addEventListener('click', function(e) {{
   if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu') || e.target.closest('.pillx'))) return;
@@ -956,6 +958,8 @@ function onMinibarScroll() {{
   }});
 }}
 window.addEventListener('scroll', onMinibarScroll, {{passive: true}});
+window.addEventListener('pageshow', onMinibarScroll);
+onMinibarScroll();
 window.addEventListener('touchmove', onMinibarScroll, {{passive: true}});
 mbBar.addEventListener('click', function(e) {{
   if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu') || e.target.closest('.pillx'))) return;
