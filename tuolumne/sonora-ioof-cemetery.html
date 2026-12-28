@@ -81,13 +81,13 @@
   .minibar { display:flex; position:fixed; top:max(8px, env(safe-area-inset-top)); left:50%; transform:translate(-50%,-130%); width:min(824px, calc(100% - 36px)); z-index:55; align-items:center; gap:10px; background:transparent; border:1px solid transparent; border-radius:999px; padding:9px 8px 9px 16px; font-family:Helvetica,Arial,sans-serif; font-size:14px; color:var(--ink); cursor:pointer; text-align:left; min-height:44px; box-shadow:none; pointer-events:none; transition:transform .24s ease; }
   .minibar.show { transform:translate(-50%,0); pointer-events:auto; }
   .minibar-text { flex:1 1 auto; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; font-weight:600; background:transparent; border:none; padding:0; box-shadow:none; min-width:0; }
-  .mb-pill { border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:999px; padding:3px 10px; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.20); }
+  .mb-pill { border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.20); }
   .mb-pill.on { border-color:var(--accent); }
   .mb-pill.open { outline:2px solid var(--accent); outline-offset:-2px; }
   .mb-pill .car { font-size:10px; opacity:.65; }
   .pillx { display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; margin-left:7px; border:1.5px solid currentColor; border-radius:50%; font-size:11px; line-height:1; font-weight:700; vertical-align:middle; cursor:pointer; flex:none; opacity:.8; }
   .pillx:hover { opacity:1; }
-  .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:3px 10px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:20px; padding:5px 12px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
   #mb-menu { position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:52vh; overflow:auto; background:#fffdf8; border:1px solid var(--rule); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:6px; z-index:70; text-align:left; }
   #mb-menu[hidden] { display:none; }
   .mb-item { display:flex; align-items:center; gap:8px; width:100%; border:none; background:none; color:var(--ink); font:inherit; font-size:14.5px; padding:9px 10px; border-radius:9px; cursor:pointer; text-align:left; min-height:40px; }
@@ -97,8 +97,8 @@
   .mb-item .fi-check { color:var(--accent); font-weight:700; }
   .mb-item.sel { font-weight:700; }
   .mb-item.zero { opacity:.55; }
-  .minibar-cta { flex:none; display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ink); border:1px solid var(--rule); border-radius:999px; padding:5px 12px; background:var(--paper); box-shadow:0 2px 8px rgba(0,0,0,.20); }
-  @media (max-width:560px) { .minibar { gap:6px; padding-left:8px; padding-right:6px; } .minibar-cta { padding:4px 9px; font-size:13px; } .mb-pill { font-size:12.5px; padding:2px 8px; } .mb-pill .car { display:none; } .mb-extras { font-size:12.5px; padding:2px 8px; } }
+  .minibar-cta { flex:none; display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--ink); border:1px solid var(--rule); border-radius:20px; padding:5px 12px; background:var(--paper); box-shadow:0 2px 8px rgba(0,0,0,.20); font-size:13px; }
+  @media (max-width:560px) { .minibar { gap:6px; padding-left:8px; padding-right:6px; } .mb-pill .car { display:none; } }
   .minibar-n { background:var(--ink); color:var(--paper); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; }
   .minibar.fs-fit1 .minibar-text { font-size:12.5px; }
   .minibar.fs-fit2 .minibar-text { font-size:11px; }
@@ -147,7 +147,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612282045';</script>
+<script>window.__GC_BUILD__='202612282050';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
