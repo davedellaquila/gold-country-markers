@@ -125,6 +125,12 @@ BASE_CSS = """
   .minibar.show { transform:translate(-50%,0); pointer-events:auto; }
   .minibar-text { flex:1 1 auto; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; font-weight:600; background:transparent; border:none; padding:0; box-shadow:none; min-width:0; }
   .mb-pill { border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.20); }
+  .mb-pill { display:inline-flex; align-items:center; min-width:0; }
+  .pill-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mb-pill .car { flex:none; margin-left:5px; }
+  .mb-pill .pillx { flex:none; }
+  .mb-extras { display:inline-flex; align-items:center; min-width:0; }
+  .mb-extras .pillx { flex:none; }
   .mb-pill.on { border-color:var(--accent); }
   .mb-pill.open { outline:2px solid var(--accent); outline-offset:-2px; }
   .mb-pill .car { font-size:10px; opacity:.65; }
@@ -565,9 +571,9 @@ function updateMinibar() {{
   if (needle) n++;
   if (savedOnly) n++;
   var chips = '';
-  if (needle) chips += '<span class="mb-extras">\u201C' + mbEsc(needle) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
-  if (savedOnly) chips += '<span class="mb-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
-  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span>' + (fam !== 'all' ? '<span class="pillx" data-clearx="fam" role="button" aria-label="Clear family filter">&#10005;</span>' : '') + '</button>' + chips + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
+  if (needle) chips += '<span class="mb-extras"><span class="pill-label">\u201C' + mbEsc(needle) + '\u201D</span><span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+  if (savedOnly) chips += '<span class="mb-extras"><span class="pill-label">\u2605 Saved</span><span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + '<span class="pill-label">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + '</span><span class="car">&#9662;</span>' + (fam !== 'all' ? '<span class="pillx" data-clearx="fam" role="button" aria-label="Clear family filter">&#10005;</span>' : '') + '</button>' + chips + (extras.length ? '<span class="mb-extras"><span class="pill-label">' + mbEsc(extras.join(' \u00B7 ')) + '</span></span>' : '');
   var pill = mbText.querySelector('.mb-pill');
   if (pill) pill.addEventListener('click', function(e) {{ e.stopPropagation(); toggleMbMenu(); }});
   mbText.querySelectorAll('.pillx').forEach(function(x) {{ x.addEventListener('click', function(e) {{ e.stopPropagation(); e.preventDefault(); clearMbFilter(x.getAttribute('data-clearx')); }}); }});
@@ -932,9 +938,9 @@ function updateMinibar() {{
   if (needle) n++;
   if (savedOnly) n++;
   var chips = '';
-  if (needle) chips += '<span class="mb-extras">\u201C' + mbEsc(needle) + '\u201D<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
-  if (savedOnly) chips += '<span class="mb-extras">\u2605 Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
-  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span>' + (fam !== 'all' ? '<span class="pillx" data-clearx="fam" role="button" aria-label="Clear family filter">&#10005;</span>' : '') + '</button>' + chips + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' \u00B7 ')) + '</span>' : '');
+  if (needle) chips += '<span class="mb-extras"><span class="pill-label">\u201C' + mbEsc(needle) + '\u201D</span><span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+  if (savedOnly) chips += '<span class="mb-extras"><span class="pill-label">\u2605 Saved</span><span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + '<span class="pill-label">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + '</span><span class="car">&#9662;</span>' + (fam !== 'all' ? '<span class="pillx" data-clearx="fam" role="button" aria-label="Clear family filter">&#10005;</span>' : '') + '</button>' + chips + (extras.length ? '<span class="mb-extras"><span class="pill-label">' + mbEsc(extras.join(' \u00B7 ')) + '</span></span>' : '');
   var pill = mbText.querySelector('.mb-pill');
   if (pill) pill.addEventListener('click', function(e) {{ e.stopPropagation(); toggleMbMenu(); }});
   mbText.querySelectorAll('.pillx').forEach(function(x) {{ x.addEventListener('click', function(e) {{ e.stopPropagation(); e.preventDefault(); clearMbFilter(x.getAttribute('data-clearx')); }}); }});
