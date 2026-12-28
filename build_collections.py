@@ -494,7 +494,7 @@ function updateCounts() {{
 }}
 q.addEventListener('input', function() {{ document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); }});
 /* Enter in the text filter lands on the results — fleet standing rule (Dave, 2026-12-17). */
-q.addEventListener('keydown', function(e) {{ if(e.key === 'Enter'){{ e.preventDefault(); scrollToSearch(); }} }});
+q.addEventListener('keydown', function(e) {{ if(e.key === 'Enter'){{ e.preventDefault(); scrollToResultsTop(); }} }});
 document.getElementById('clearq').addEventListener('click', function() {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); }});
 /* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
    the browser's native find — fleet standing rule (Dave, 2026-12-16). */
@@ -508,7 +508,7 @@ document.addEventListener('keydown', function(e){{
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
   b.addEventListener('click', function() {{
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.remove('on'); }});
-    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply(); scrollToSearch();
+    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply(); scrollToResultsTop();
   }});
 }});
 var mbBar = document.getElementById('minibar'),
@@ -601,7 +601,7 @@ function buildMbMenu() {{
       e.stopPropagation();
       var v = b.getAttribute('data-v');
       document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === v); }});
-      fam = v; closeMbMenu(); apply();
+      fam = v; closeMbMenu(); apply(); scrollToResultsTop();
     }});
   }});
 }}
@@ -690,7 +690,7 @@ function updateEmpty(n) {{
       if (k === 'fam' || k === 'all') {{ fam = 'all'; document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === 'all'); }}); }}
       if (k === 'saved' || k === 'all') {{ savedOnly = false; paintFavs(); }}
       if (k === 'near' || k === 'all') {{ if (nearOn) {{ setNearOff(); return; }} }}
-      apply(); scrollToSearch();
+      apply(); scrollToResultsTop();
     }});
   }});
 }}
@@ -861,7 +861,7 @@ function updateCounts() {{
 }}
 q.addEventListener('input', function() {{ document.getElementById('searchwrap').classList.toggle('has-q', !!q.value); apply(); }});
 /* Enter in the text filter lands on the results — fleet standing rule (Dave, 2026-12-17). */
-q.addEventListener('keydown', function(e) {{ if(e.key === 'Enter'){{ e.preventDefault(); scrollToSearch(); }} }});
+q.addEventListener('keydown', function(e) {{ if(e.key === 'Enter'){{ e.preventDefault(); scrollToResultsTop(); }} }});
 document.getElementById('clearq').addEventListener('click', function() {{ q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); apply(); q.focus(); }});
 /* Cmd-F (macOS) / Ctrl-F (Windows) focuses the text filter instead of
    the browser's native find — fleet standing rule (Dave, 2026-12-16). */
@@ -875,7 +875,7 @@ document.addEventListener('keydown', function(e){{
 document.querySelectorAll('.fbtn[data-fam]').forEach(function(b) {{
   b.addEventListener('click', function() {{
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.remove('on'); }});
-    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply(); scrollToSearch();
+    b.classList.add('on'); fam = b.getAttribute('data-fam'); apply(); scrollToResultsTop();
   }});
 }});
 var mbBar = document.getElementById('minibar'),
@@ -968,7 +968,7 @@ function buildMbMenu() {{
       e.stopPropagation();
       var v = b.getAttribute('data-v');
       document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === v); }});
-      fam = v; closeMbMenu(); apply();
+      fam = v; closeMbMenu(); apply(); scrollToResultsTop();
     }});
   }});
 }}
@@ -1057,7 +1057,7 @@ function updateEmpty(n) {{
       if (k === 'fam' || k === 'all') {{ fam = 'all'; document.querySelectorAll('.fbtn[data-fam]').forEach(function(x) {{ x.classList.toggle('on', x.getAttribute('data-fam') === 'all'); }}); }}
       if (k === 'saved' || k === 'all') {{ savedOnly = false; paintFavs(); }}
       if (k === 'near' || k === 'all') {{ if (nearOn) {{ setNearOff(); return; }} }}
-      apply(); scrollToSearch();
+      apply(); scrollToResultsTop();
     }});
   }});
 }}
