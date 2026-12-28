@@ -127,13 +127,14 @@ BASE_CSS = """
   .mb-pill { border:1px solid var(--rule); background:#fffdf8; color:var(--ink); border-radius:20px; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.20); }
   .mb-pill { display:inline-flex; align-items:center; min-width:0; }
   .pill-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .mb-pill .car { flex:none; margin-left:5px; }
+.mb-pill .car { flex:none; margin-left:6px; font-size:0; line-height:0; display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; }
+  .mb-pill .car::after { content:''; display:block; width:8px; height:8px; border-right:2.4px solid currentColor; border-bottom:2.4px solid currentColor; border-radius:1.5px; transform:rotate(45deg); margin-top:-3.5px; }
   .mb-pill .pillx { flex:none; }
   .mb-extras { display:inline-flex; align-items:center; min-width:0; }
   .mb-extras .pillx { flex:none; }
   .mb-pill.on { border-color:var(--accent); }
   .mb-pill.open { outline:2px solid var(--accent); outline-offset:-2px; }
-  .mb-pill .car { font-size:10px; opacity:.65; }
+
   .pillx { display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; margin-left:7px; border:1.5px solid currentColor; border-radius:50%; font-size:11px; line-height:1; font-weight:700; vertical-align:middle; cursor:pointer; flex:none; opacity:.8; }
   .pillx:hover { opacity:1; }
   .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:20px; padding:5px 12px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
