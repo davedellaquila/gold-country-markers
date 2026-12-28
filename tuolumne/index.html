@@ -107,6 +107,18 @@
   .minibar-n { background:var(--ink); color:var(--paper); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; }
   .minibar.fs-fit1 .minibar-text { font-size:12.5px; }
   .minibar.fs-fit2 .minibar-text { font-size:11px; }
+  /* Scrolling mini-bar trial (Dave, Dec 28, 2026): the pill row scrolls
+     sideways at full label size instead of truncating; a soft fade marks
+     whichever edge hides more pills, and the next pill peeks at the cut.
+     The Filters CTA stays pinned outside the scroller. */
+  .minibar-text { overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .minibar-text::-webkit-scrollbar { display:none; }
+  .minibar-text .mb-pill, .minibar-text .mb-extras { flex:none; }
+  .minibar-text .pill-label { overflow:visible; text-overflow:clip; }
+  .minibar-text.fade-r { -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent); }
+  .minibar-text.fade-l { -webkit-mask-image:linear-gradient(to right,transparent,#000 26px); mask-image:linear-gradient(to right,transparent,#000 26px); }
+  .minibar-text.fade-lr { -webkit-mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent); mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent); }
+
   @media (prefers-reduced-motion: reduce) { .minibar { transition:none; } }
   a.mrow { display:block; text-decoration:none; color:var(--ink); border-bottom:1px solid var(--rule); padding:10px 4px; }
   a.mrow:hover { background:#fffdf8; }
@@ -152,7 +164,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612282150';</script>
+<script>window.__GC_BUILD__='202612282208';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -302,8 +314,22 @@ function updateMinibar() {
   paintFamX();
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
-  if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit1');
-  if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit2');
+  updateMbFades();
+}
+/* Scrolling mini-bar trial (Dave, Dec 28, 2026): fade whichever edge of
+   the pill row hides more content; both fades clear at the ends. */
+var mbFadesWired = false;
+function updateMbFades() {
+  var t = document.getElementById('minibar-text'); if (!t) return;
+  if (!mbFadesWired) { mbFadesWired = true;
+    t.addEventListener('scroll', function() { updateMbFades(); }, { passive: true });
+    window.addEventListener('resize', function() { updateMbFades(); });
+  }
+  var max = t.scrollWidth - t.clientWidth;
+  var L = max > 1 && t.scrollLeft > 1, R = max > 1 && t.scrollLeft < max - 1;
+  t.classList.toggle('fade-l', L && !R);
+  t.classList.toggle('fade-r', R && !L);
+  t.classList.toggle('fade-lr', L && R);
 }
 /* ---------- Minimized-bar family menu ---------- */
 var mbMenuOpen = false;
@@ -333,7 +359,7 @@ function buildMbMenu() {
     });
   });
 }
-function toggleMbMenu() { if (mbMenuOpen) closeMbMenu(); else { buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); } }
+function toggleMbMenu() { if (mbMenuOpen) closeMbMenu(); else { var p = mbText.querySelector('.mb-pill'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest', inline: 'nearest' }); buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); } }
 function paintMbOpen() { var pill = mbText.querySelector('.mb-pill'); if (pill) { pill.classList.toggle('open', mbMenuOpen); pill.setAttribute('aria-expanded', mbMenuOpen ? 'true' : 'false'); } }
 function closeMbMenu() { mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; paintMbOpen(); }
 document.addEventListener('click', function(e) { if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); });
