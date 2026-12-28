@@ -146,7 +146,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612282025';</script>
+<script>window.__GC_BUILD__='202612282030';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -247,18 +247,29 @@ function paintFamX() {
   x.addEventListener('click', function(e) {
     e.stopPropagation(); e.preventDefault();
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(b2) { b2.classList.toggle('on', b2.getAttribute('data-fam') === 'all'); });
-    fam = 'all'; apply(); scrollToSearch();
+    fam = 'all'; apply(); scrollToResultsTop();
   });
   on.appendChild(x);
+}
+function scrollToResultsTop() {
+  /* Pill-clear landing (Dave, Dec 28, 2026): after a circled-x clear,
+     land at the top of the results — the list top under the sticky
+     minibar. The search clear never scrolls. */
+  var lst = document.getElementById('list'); if (!lst) return;
+  requestAnimationFrame(function() { requestAnimationFrame(function() {
+    var bh = (mbBar && mbBar.classList.contains('show')) ? mbBar.offsetHeight : 0;
+    var y = lst.getBoundingClientRect().top + (window.scrollY || 0) - bh - 8;
+    window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
+  }); });
 }
 function clearMbFilter(kind) {
   if (kind === 'fam') {
     document.querySelectorAll('.fbtn[data-fam]').forEach(function(b2) { b2.classList.toggle('on', b2.getAttribute('data-fam') === 'all'); });
-    fam = 'all'; closeMbMenu(); apply();
+    fam = 'all'; closeMbMenu(); apply(); scrollToResultsTop();
   } else if (kind === 'q') {
     q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); closeMbMenu(); apply();
   } else if (kind === 'saved') {
-    savedOnly = false; var fb = document.getElementById('favbtn'); if (fb) fb.setAttribute('aria-pressed', 'false'); closeMbMenu(); apply();
+    savedOnly = false; var fb = document.getElementById('favbtn'); if (fb) fb.setAttribute('aria-pressed', 'false'); closeMbMenu(); apply(); scrollToResultsTop();
   }
 }
 function updateMinibar() {
