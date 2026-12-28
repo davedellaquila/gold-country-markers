@@ -191,6 +191,13 @@ BASE_CSS = """
 """
 
 
+def snorm(s):
+    s = (s or '').lower().replace('\u2018', "'").replace('\u2019', "'").replace("'", '')
+    s = s.replace('&', ' and ')
+    for ch in '-./':
+        s = s.replace(ch, ' ')
+    return ' '.join(s.split())
+
 def esc(s):
     return html.escape(str(s), quote=True)
 
@@ -413,7 +420,7 @@ def county_page(county, recs, cslug):
     for r in recs:
         label, color, key = FAMILIES[r["markerType"]]
         chl = f' · <span class="chltag">CHL No. {esc(r["chlNumber"])}</span>' if r.get("chlNumber") not in (None, "") else ""
-        text = f'{r["name"]} {r["city"]} {r.get("address") or ""} {r.get("short_description") or ""}'.lower()
+        text = snorm(f'{r["name"]} {r["city"]} {r.get("address") or ""} {r.get("short_description") or ""}')
         photo = photo_for(r)
         thumb = (f'<img class="thumb" src="{esc(photo["photoUrl"])}" alt="" loading="lazy">'
                  if photo and photo.get("photoUrl") else "")
@@ -454,8 +461,9 @@ var q = document.getElementById('q'), fam = 'all',
     rows = Array.prototype.slice.call(document.querySelectorAll('.mrow')),
     showing = document.getElementById('showing'), total = rows.length;
 rows.forEach(function(row, i) {{ row._idx = i; }});
+function sNorm(s) {{ return (s || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/'/g, '').replace(/&/g, ' and ').replace(/[-.\/]/g, ' ').replace(/\s+/g, ' ').trim(); }}
 function apply() {{
-  var needle = q.value.trim().toLowerCase(), n = 0;
+  var needle = sNorm(q.value), n = 0;
   rows.forEach(function(row) {{
     var ok = (fam === 'all' || row.getAttribute('data-fam') === fam) &&
              (!needle || row.getAttribute('data-text').indexOf(needle) !== -1) &&
@@ -471,7 +479,7 @@ function updateCounts() {{
   /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
      pill's number reflects the search text and the Saved toggle — every
      other filter — while ignoring the family selection itself. */
-  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  var needle = sNorm(q.value), tally = {{all: 0}};
   rows.forEach(function(row) {{
     if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
     if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
@@ -562,7 +570,7 @@ function updateMinibar() {{
 var mbMenuOpen = false;
 function buildMbMenu() {{
   var menu = document.getElementById('mb-menu'); if (!menu) return;
-  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  var needle = sNorm(q.value), tally = {{all: 0}};
   rows.forEach(function(row) {{
     if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
     if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
@@ -768,7 +776,7 @@ def all_page(counties):
     for county, r in recs:
         label, color, key = FAMILIES[r["markerType"]]
         chl = f' · <span class="chltag">CHL No. {esc(r["chlNumber"])}</span>' if r.get("chlNumber") not in (None, "") else ""
-        text = f'{r["name"]} {r["city"]} {county} {r.get("address") or ""} {r.get("short_description") or ""}'.lower()
+        text = snorm(f'{r["name"]} {r["city"]} {county} {r.get("address") or ""} {r.get("short_description") or ""}')
         photo = photo_for(r)
         thumb = (f'<img class="thumb" src="{esc(photo["photoUrl"])}" alt="" loading="lazy">'
                  if photo and photo.get("photoUrl") else "")
@@ -809,8 +817,9 @@ var q = document.getElementById('q'), fam = 'all',
     rows = Array.prototype.slice.call(document.querySelectorAll('.mrow')),
     showing = document.getElementById('showing'), total = rows.length;
 rows.forEach(function(row, i) {{ row._idx = i; }});
+function sNorm(s) {{ return (s || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/'/g, '').replace(/&/g, ' and ').replace(/[-.\/]/g, ' ').replace(/\s+/g, ' ').trim(); }}
 function apply() {{
-  var needle = q.value.trim().toLowerCase(), n = 0;
+  var needle = sNorm(q.value), n = 0;
   rows.forEach(function(row) {{
     var ok = (fam === 'all' || row.getAttribute('data-fam') === fam) &&
              (!needle || row.getAttribute('data-text').indexOf(needle) !== -1) &&
@@ -826,7 +835,7 @@ function updateCounts() {{
   /* Faceted counts (Dec 12, 2026, matching the Places pages): each family
      pill's number reflects the search text and the Saved toggle — every
      other filter — while ignoring the family selection itself. */
-  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  var needle = sNorm(q.value), tally = {{all: 0}};
   rows.forEach(function(row) {{
     if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
     if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
@@ -917,7 +926,7 @@ function updateMinibar() {{
 var mbMenuOpen = false;
 function buildMbMenu() {{
   var menu = document.getElementById('mb-menu'); if (!menu) return;
-  var needle = q.value.trim().toLowerCase(), tally = {{all: 0}};
+  var needle = sNorm(q.value), tally = {{all: 0}};
   rows.forEach(function(row) {{
     if (needle && row.getAttribute('data-text').indexOf(needle) === -1) return;
     if (savedOnly && !savedSet[row.querySelector('.fav').getAttribute('data-fav')]) return;
