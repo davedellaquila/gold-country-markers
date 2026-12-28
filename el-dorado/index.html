@@ -84,6 +84,8 @@
   .mb-pill.on { border-color:var(--accent); }
   .mb-pill.open { outline:2px solid var(--accent); outline-offset:-2px; }
   .mb-pill .car { font-size:10px; opacity:.65; }
+  .pillx { display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; margin-left:7px; border:1.5px solid currentColor; border-radius:50%; font-size:11px; line-height:1; font-weight:700; vertical-align:middle; cursor:pointer; flex:none; opacity:.8; }
+  .pillx:hover { opacity:1; }
   .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:999px; padding:3px 10px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #mb-menu { position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:52vh; overflow:auto; background:#fffdf8; border:1px solid var(--rule); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:6px; z-index:70; text-align:left; }
   #mb-menu[hidden] { display:none; }
@@ -144,7 +146,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612281841';</script>
+<script>window.__GC_BUILD__='202612281946';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -234,6 +236,30 @@ var mbBar = document.getElementById('minibar'),
     mbText = document.getElementById('minibar-text'),
     mbBadge = document.getElementById('minibar-n'), mbTicking = false;
 function mbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function paintFamX() {
+  document.querySelectorAll('.fbtn[data-fam] .pillx').forEach(function(x) { x.remove(); });
+  if (fam === 'all') return;
+  var on = document.querySelector('.fbtn[data-fam].on');
+  if (!on) return;
+  var x = document.createElement('span');
+  x.className = 'pillx'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Clear family filter'); x.innerHTML = '&#10005;';
+  x.addEventListener('click', function(e) {
+    e.stopPropagation(); e.preventDefault();
+    document.querySelectorAll('.fbtn[data-fam]').forEach(function(b2) { b2.classList.toggle('on', b2.getAttribute('data-fam') === 'all'); });
+    fam = 'all'; apply(); scrollToSearch();
+  });
+  on.appendChild(x);
+}
+function clearMbFilter(kind) {
+  if (kind === 'fam') {
+    document.querySelectorAll('.fbtn[data-fam]').forEach(function(b2) { b2.classList.toggle('on', b2.getAttribute('data-fam') === 'all'); });
+    fam = 'all'; closeMbMenu(); apply();
+  } else if (kind === 'q') {
+    q.value = ''; document.getElementById('searchwrap').classList.remove('has-q'); closeMbMenu(); apply();
+  } else if (kind === 'saved') {
+    savedOnly = false; var fb = document.getElementById('favbtn'); if (fb) fb.setAttribute('aria-pressed', 'false'); closeMbMenu(); apply();
+  }
+}
 function updateMinibar() {
   /* Every section named with its selected value, defaults included
      (Dave, Dec 6, 2026): All Families at default, plus the search
@@ -245,12 +271,17 @@ function updateMinibar() {
   var needle = q.value.trim(), n = 0;
   if (fam !== 'all') n++;
   var extras = [];
-  if (needle) { extras.push('“' + needle + '”'); n++; }
-  if (savedOnly) { extras.push('★ Saved'); n++; }
   if (nearOn) { extras.push('Near me · ' + (nearRadius === 'nearest' ? 'Nearest 50' : nearRadius + ' mi')); n++; }
-  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span></button>' + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' · ')) + '</span>' : '');
+  if (needle) n++;
+  if (savedOnly) n++;
+  var chips = '';
+  if (needle) chips += '<span class="mb-extras">“' + mbEsc(needle) + '”<span class="pillx" data-clearx="q" role="button" aria-label="Clear search filter">&#10005;</span></span>';
+  if (savedOnly) chips += '<span class="mb-extras">★ Saved<span class="pillx" data-clearx="saved" role="button" aria-label="Clear saved-only filter">&#10005;</span></span>';
+  mbText.innerHTML = '<button type="button" class="mb-pill' + (fam !== 'all' ? ' on' : '') + (mbMenuOpen ? ' open' : '') + '" data-seg="fam" aria-expanded="' + (mbMenuOpen ? 'true' : 'false') + '">' + mbEsc(fam === 'all' ? 'All Families' : famLabel) + ' <span class="car">&#9662;</span>' + (fam !== 'all' ? '<span class="pillx" data-clearx="fam" role="button" aria-label="Clear family filter">&#10005;</span>' : '') + '</button>' + chips + (extras.length ? '<span class="mb-extras">' + mbEsc(extras.join(' · ')) + '</span>' : '');
   var pill = mbText.querySelector('.mb-pill');
   if (pill) pill.addEventListener('click', function(e) { e.stopPropagation(); toggleMbMenu(); });
+  mbText.querySelectorAll('.pillx').forEach(function(x) { x.addEventListener('click', function(e) { e.stopPropagation(); e.preventDefault(); clearMbFilter(x.getAttribute('data-clearx')); }); });
+  paintFamX();
   mbBadge.hidden = n === 0; mbBadge.textContent = n;
   mbBar.classList.remove('fs-fit1'); mbBar.classList.remove('fs-fit2');
   if (mbText.scrollWidth > mbText.clientWidth) mbBar.classList.add('fs-fit1');
@@ -303,7 +334,7 @@ function onMinibarScroll() {
 window.addEventListener('scroll', onMinibarScroll, {passive: true});
 window.addEventListener('touchmove', onMinibarScroll, {passive: true});
 mbBar.addEventListener('click', function(e) {
-  if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu'))) return;
+  if (e.target.closest && (e.target.closest('.mb-pill') || e.target.closest('#mb-menu') || e.target.closest('.pillx'))) return;
   closeMbMenu();
   /* Panel tap lands in the search box (Dave, Dec 13, 2026): focus first,
      inside the tap gesture so iOS raises the keyboard, then glide so the

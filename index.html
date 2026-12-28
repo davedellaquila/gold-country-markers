@@ -128,7 +128,7 @@ the single exception is a Lincoln Highway marker at Big Bend, which stands appro
 
 <h2><span class="no">§5</span>The map</h2>
 <p>All 1,305 markers, colour-coded by family. Tap or click a dot for the marker’s name, family, and county.</p>
-<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}.fpill.zero,.cpill.zero{opacity:.55}.fpill.zero.active,.cpill.zero.active{opacity:1}</style><div class="county-pills" role="group" aria-label="Filter the map by marker family"><span class="grouplabel">Family</span><button class="fpill active" data-fam="all" onclick="setFam('all')">All families<span class="fcount"></span></button><button class="fpill" data-fam="0" onclick="setFam('0')">CHL<span class="fcount"></span></button><button class="fpill" data-fam="3" onclick="setFam('3')">County / Local<span class="fcount"></span></button><button class="fpill" data-fam="1" onclick="setFam('1')">E Clampus Vitus<span class="fcount"></span></button><button class="fpill" data-fam="2" onclick="setFam('2')">Native Sons/Daughters<span class="fcount"></span></button><button class="fpill" data-fam="4" onclick="setFam('4')">Other<span class="fcount"></span></button></div>
+<style>.fpill .fcount,.cpill .fcount{opacity:.72;font-weight:600}.fpill.zero,.cpill.zero{opacity:.55}.fpill.zero.active,.cpill.zero.active{opacity:1}.pillx{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:7px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;line-height:1;font-weight:700;vertical-align:middle;cursor:pointer;flex:none;opacity:.8}.pillx:hover{opacity:1}</style><div class="county-pills" role="group" aria-label="Filter the map by marker family"><span class="grouplabel">Family</span><button class="fpill active" data-fam="all" onclick="setFam('all')">All families<span class="fcount"></span></button><button class="fpill" data-fam="0" onclick="setFam('0')">CHL<span class="fcount"></span></button><button class="fpill" data-fam="3" onclick="setFam('3')">County / Local<span class="fcount"></span></button><button class="fpill" data-fam="1" onclick="setFam('1')">E Clampus Vitus<span class="fcount"></span></button><button class="fpill" data-fam="2" onclick="setFam('2')">Native Sons/Daughters<span class="fcount"></span></button><button class="fpill" data-fam="4" onclick="setFam('4')">Other<span class="fcount"></span></button></div>
 <div class="county-pills" role="group" aria-label="Filter the map by county"><span class="grouplabel">County</span><button class="cpill active" data-county="All" onclick="setCounty('All')">All<span class="fcount"></span></button><button class="cpill" data-county="Amador" onclick="setCounty('Amador')">Amador<span class="fcount"></span></button><button class="cpill" data-county="Calaveras" onclick="setCounty('Calaveras')">Calaveras<span class="fcount"></span></button><button class="cpill" data-county="El Dorado" onclick="setCounty('El Dorado')">El Dorado<span class="fcount"></span></button><button class="cpill" data-county="Mariposa" onclick="setCounty('Mariposa')">Mariposa<span class="fcount"></span></button><button class="cpill" data-county="Nevada" onclick="setCounty('Nevada')">Nevada<span class="fcount"></span></button><button class="cpill" data-county="Placer" onclick="setCounty('Placer')">Placer<span class="fcount"></span></button><button class="cpill" data-county="Sierra" onclick="setCounty('Sierra')">Sierra<span class="fcount"></span></button><button class="cpill" data-county="Tuolumne" onclick="setCounty('Tuolumne')">Tuolumne<span class="fcount"></span></button></div>
 <div id="map"></div>
 <div class="maplegend"><span><span class="dot" style="background:#b8860b"></span>State landmarks (CHL)</span><span><span class="dot" style="background:#9a3b26"></span>E Clampus Vitus</span><span><span class="dot" style="background:#2e5e4e"></span>Native Sons/Daughters</span><span><span class="dot" style="background:#31597f"></span>County / Local</span><span><span class="dot" style="background:#8a8378"></span>Other organizations</span></div>
@@ -280,7 +280,27 @@ function updateMapCounts() {
   });
   document.querySelectorAll('.fpill').forEach(function(b) { var k = b.getAttribute('data-fam'), sp = b.querySelector('.fcount'); var n = (k === 'all' ? fa : (fc[parseInt(k, 10)] || 0)); if (sp) sp.textContent = ' (' + n + ')'; b.classList.toggle('zero', n === 0); });
   document.querySelectorAll('.cpill').forEach(function(b) { var k = b.getAttribute('data-county'), sp = b.querySelector('.fcount'); var n = (k === 'All' ? ca : (cc[k] || 0)); if (sp) sp.textContent = ' (' + n + ')'; b.classList.toggle('zero', n === 0); });
+  paintMapX();
 }
+function paintMapX() {
+  document.querySelectorAll('.fpill .pillx, .cpill .pillx').forEach(function(x) { x.remove(); });
+  function addX(sel) {
+    var on = document.querySelector(sel + '.active');
+    if (!on) return;
+    var x = document.createElement('span');
+    x.className = 'pillx'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Clear filter'); x.innerHTML = '&#10005;';
+    on.appendChild(x);
+  }
+  if (SELF !== 'all') addX('.fpill');
+  if (SELC !== 'All') addX('.cpill');
+}
+document.addEventListener('click', function(e) {
+  var x = e.target.closest ? e.target.closest('.pillx') : null;
+  if (!x) return;
+  e.stopPropagation(); e.preventDefault();
+  if (x.closest('.fpill')) setFam('all');
+  else if (x.closest('.cpill')) setCounty('All');
+}, true);
 function markActive(sel, attr, val) {
   var bs = document.querySelectorAll(sel);
   for (var j = 0; j < bs.length; j++) bs[j].classList.toggle('active', bs[j].getAttribute(attr) === val);
