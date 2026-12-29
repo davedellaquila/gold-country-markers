@@ -138,9 +138,9 @@ BASE_CSS = """
   .pillx { display:inline-flex; align-items:center; justify-content:center; width:21px; height:21px; margin-left:7px; border:1.5px solid currentColor; border-radius:50%; font-size:11px; line-height:1; font-weight:700; vertical-align:middle; cursor:pointer; flex:none; opacity:.8; }
   .pillx:hover { opacity:1; }
   .mb-extras { background:#fffdf8; border:1px solid var(--rule); border-radius:20px; padding:5px 12px; box-shadow:0 2px 8px rgba(0,0,0,.20); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
-  #mb-menu { position:absolute; top:calc(100% + 8px); left:0; right:auto; width:max-content; max-width:100%; max-height:52vh; overflow:auto; background:#fffdf8; border:1px solid var(--rule); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:6px; z-index:70; text-align:left; }
+  #mb-menu { position:absolute; top:calc(100% + 8px); left:0; right:auto; width:max-content; max-width:100%; max-height:52vh; overflow-y:auto; overflow-x:hidden; box-sizing:border-box; -webkit-mask-image:none; mask-image:none; background:#fffdf8; border:1px solid var(--rule); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:6px; z-index:70; text-align:left; }
   #mb-menu[hidden] { display:none; }
-  .mb-item { display:flex; align-items:center; gap:8px; width:100%; border:none; background:none; color:var(--ink); font:inherit; font-size:14.5px; padding:9px 10px; border-radius:9px; cursor:pointer; text-align:left; min-height:40px; }
+  .mb-item { display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; border:none; background:none; color:var(--ink); font:inherit; font-size:14.5px; padding:9px 10px; border-radius:9px; cursor:pointer; text-align:left; min-height:40px; }
   .mb-item:hover { background:var(--paper); }
   .mb-item .fi-label { flex:1 1 auto; }
   
@@ -638,7 +638,10 @@ function buildMbMenu() {{
     }});
   }});
 }}
-function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ var p = mbText.querySelector('.mb-pill'); if (p && p.scrollIntoView) p.scrollIntoView({{ block: 'nearest', inline: 'nearest' }}); buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); }} }}
+function placeMbMenu() {{ if (!mbMenuOpen) return; var bar = document.getElementById('minibar'), menu = document.getElementById('mb-menu'); var pill = mbText ? mbText.querySelector('.mb-pill') : null; if (!bar || !menu || !pill || menu.hidden) return; var br = bar.getBoundingClientRect(), pr = pill.getBoundingClientRect(); var left = Math.round(pr.left - br.left); left = Math.max(0, Math.min(left, Math.max(0, bar.clientWidth - menu.offsetWidth))); menu.style.left = left + 'px'; menu.scrollLeft = 0; }}
+mbText.addEventListener('scroll', function() {{ if (mbMenuOpen) placeMbMenu(); }});
+window.addEventListener('resize', function() {{ if (mbMenuOpen) placeMbMenu(); }});
+function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ var p = mbText.querySelector('.mb-pill'); if (p && p.scrollIntoView) p.scrollIntoView({{ block: 'nearest', inline: 'nearest' }}); buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); placeMbMenu(); }} }}
 function paintMbOpen() {{ var pill = mbText.querySelector('.mb-pill'); if (pill) {{ pill.classList.toggle('open', mbMenuOpen); pill.setAttribute('aria-expanded', mbMenuOpen ? 'true' : 'false'); }} }}
 function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; paintMbOpen(); }}
 document.addEventListener('click', function(e) {{ if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); }});
@@ -1019,7 +1022,10 @@ function buildMbMenu() {{
     }});
   }});
 }}
-function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ var p = mbText.querySelector('.mb-pill'); if (p && p.scrollIntoView) p.scrollIntoView({{ block: 'nearest', inline: 'nearest' }}); buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); }} }}
+function placeMbMenu() {{ if (!mbMenuOpen) return; var bar = document.getElementById('minibar'), menu = document.getElementById('mb-menu'); var pill = mbText ? mbText.querySelector('.mb-pill') : null; if (!bar || !menu || !pill || menu.hidden) return; var br = bar.getBoundingClientRect(), pr = pill.getBoundingClientRect(); var left = Math.round(pr.left - br.left); left = Math.max(0, Math.min(left, Math.max(0, bar.clientWidth - menu.offsetWidth))); menu.style.left = left + 'px'; menu.scrollLeft = 0; }}
+mbText.addEventListener('scroll', function() {{ if (mbMenuOpen) placeMbMenu(); }});
+window.addEventListener('resize', function() {{ if (mbMenuOpen) placeMbMenu(); }});
+function toggleMbMenu() {{ if (mbMenuOpen) closeMbMenu(); else {{ var p = mbText.querySelector('.mb-pill'); if (p && p.scrollIntoView) p.scrollIntoView({{ block: 'nearest', inline: 'nearest' }}); buildMbMenu(); document.getElementById('mb-menu').hidden = false; mbMenuOpen = true; paintMbOpen(); placeMbMenu(); }} }}
 function paintMbOpen() {{ var pill = mbText.querySelector('.mb-pill'); if (pill) {{ pill.classList.toggle('open', mbMenuOpen); pill.setAttribute('aria-expanded', mbMenuOpen ? 'true' : 'false'); }} }}
 function closeMbMenu() {{ mbMenuOpen = false; var m = document.getElementById('mb-menu'); if (m) m.hidden = true; paintMbOpen(); }}
 document.addEventListener('click', function(e) {{ if (mbBar && !mbBar.contains(e.target)) closeMbMenu(); }});
