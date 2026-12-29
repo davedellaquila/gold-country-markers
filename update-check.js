@@ -18,8 +18,9 @@
   function showPill(v){
     if(document.getElementById('upd-pill')) return;
     var b = document.createElement('button');
-    b.id = 'upd-pill'; b.type = 'button'; b.textContent = 'New version \u2014 tap to refresh';
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;background:#1d1a16;color:#f7f1e5;border:none;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer';
+    b.id = 'upd-pill'; b.type = 'button'; b.textContent = '\u2191 New version \u2014 tap to update';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:9999;background:#9a3b26;color:#fff;border:2px solid rgba(255,255,255,.92);border-radius:999px;padding:14px 24px;min-height:52px;font-size:15.5px;font-weight:700;letter-spacing:.01em;box-shadow:0 8px 28px rgba(0,0,0,.5);cursor:pointer;text-align:center;max-width:calc(100vw - 24px)';
+    if(!document.getElementById('upd-pill-style')){ var st=document.createElement('style'); st.id='upd-pill-style'; st.textContent='@keyframes updpulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}#upd-pill{animation:updpulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion: reduce){#upd-pill{animation:none}}'; document.head.appendChild(st); }
     b.addEventListener('click', function(){ try{ sessionStorage.setItem(GUARD, v); }catch(e){} location.replace(bustUrl(v)); });
     document.body.appendChild(b);
   }
