@@ -34,6 +34,22 @@
   .plaque p:last-child { margin-bottom:0; }
   .partial-tag { font-family:Helvetica,Arial,sans-serif; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--accent); margin:0 0 8px; }
   #minimap { height:280px; border:1px solid var(--rule); border-radius:6px; margin:12px 0 4px; z-index:0; }
+
+  /* Map legend (Dave, Jan 1, 2027): mirrors the Places pages' legend
+     control — collapsed Legend button on every map; the panel explains
+     this map's own marks, then the base-map symbols. */
+  .map-legend-btn{height:34px;border:1px solid var(--rule);background:#fffdf8;color:#2b2620;font-size:13px;font-weight:700;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0 10px}
+  #map .map-legend-btn{height:44px;font-size:15px;border-radius:12px}
+  .map-legend-panel{margin-top:8px;width:248px;max-width:74vw;background:#fffdf8;color:#2b2620;border:1px solid var(--rule);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.32);padding:10px 12px 11px;font-size:13px;line-height:1.35}
+  .map-legend-panel[hidden]{display:none}
+  .map-legend-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px}
+  .map-legend-x{border:0;background:transparent;color:#2b2620;font-size:17px;line-height:1;cursor:pointer;padding:2px 4px}
+  .map-legend-sec{font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6f6656;margin:8px 0 4px}
+  .map-legend-row{display:flex;align-items:center;gap:9px;padding:2.5px 0}
+  .map-legend-sw{flex:0 0 36px;width:36px;height:24px;border-radius:5px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fffdf8}
+  .map-legend-sw svg{display:block}
+  #minimap .map-legend-panel{max-height:246px;overflow-y:auto}
+  .map-legend-note{margin-top:8px;font-size:12px;color:#6f6656}
   .coords { font-variant-numeric:tabular-nums; }
   footer { border-top:3px double var(--ink); margin-top:36px; padding-top:14px; color:var(--muted); font-size:14px; text-align:center; }
   /* county list pages */
@@ -165,7 +181,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612290358';</script>
+<script>window.__GC_BUILD__='202701011834';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>

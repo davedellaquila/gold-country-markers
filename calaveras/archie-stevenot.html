@@ -35,6 +35,22 @@
   .plaque p:last-child { margin-bottom:0; }
   .partial-tag { font-family:Helvetica,Arial,sans-serif; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--accent); margin:0 0 8px; }
   #minimap { height:280px; border:1px solid var(--rule); border-radius:6px; margin:12px 0 4px; z-index:0; }
+
+  /* Map legend (Dave, Jan 1, 2027): mirrors the Places pages' legend
+     control — collapsed Legend button on every map; the panel explains
+     this map's own marks, then the base-map symbols. */
+  .map-legend-btn{height:34px;border:1px solid var(--rule);background:#fffdf8;color:#2b2620;font-size:13px;font-weight:700;line-height:1;cursor:pointer;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0 10px}
+  #map .map-legend-btn{height:44px;font-size:15px;border-radius:12px}
+  .map-legend-panel{margin-top:8px;width:248px;max-width:74vw;background:#fffdf8;color:#2b2620;border:1px solid var(--rule);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.32);padding:10px 12px 11px;font-size:13px;line-height:1.35}
+  .map-legend-panel[hidden]{display:none}
+  .map-legend-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px}
+  .map-legend-x{border:0;background:transparent;color:#2b2620;font-size:17px;line-height:1;cursor:pointer;padding:2px 4px}
+  .map-legend-sec{font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6f6656;margin:8px 0 4px}
+  .map-legend-row{display:flex;align-items:center;gap:9px;padding:2.5px 0}
+  .map-legend-sw{flex:0 0 36px;width:36px;height:24px;border-radius:5px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fffdf8}
+  .map-legend-sw svg{display:block}
+  #minimap .map-legend-panel{max-height:246px;overflow-y:auto}
+  .map-legend-note{margin-top:8px;font-size:12px;color:#6f6656}
   .coords { font-variant-numeric:tabular-nums; }
   footer { border-top:3px double var(--ink); margin-top:36px; padding-top:14px; color:var(--muted); font-size:14px; text-align:center; }
   /* county list pages */
@@ -166,7 +182,7 @@
   }
 </style>
 <script async src="https://visitor-counter.dave-5d7.workers.dev/beacon.js" data-site="gold-country-markers"></script>
-<script>window.__GC_BUILD__='202612290358';</script>
+<script>window.__GC_BUILD__='202701011834';</script>
 <script async src="/update-check.js"></script>
 </head>
 <body>
@@ -221,6 +237,60 @@ var ROAD_LUT = (function(){ var lut = new Uint8ClampedArray(256);
   return layer;
 })().addTo(m);
 L.circleMarker([38.02765, -120.506667], { radius: 7, weight: 2, color: '#2b2620', fillColor: '#b8860b', fillOpacity: 0.9 }).addTo(m);
+/* Map legend control (Dave, Jan 1, 2027) — the Places pages' legend,
+   mirrored: one control factory, added to every map the page builds.
+   ownRows carries the calling map's own "On this map" rows; the
+   blue-dot row and the base-map group are shared verbatim. */
+function legendSw(kind){
+  var S={
+  me:'<svg width="36" height="24" viewBox="0 0 36 24"><circle cx="18" cy="12" r="11" fill="#2f7cf6" opacity="0.18"/><circle cx="18" cy="12" r="6.5" fill="#2f7cf6" stroke="#ffffff" stroke-width="2.5"/></svg>',
+  wood:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#a9d29b"/><path d="M9 19 L13.5 7 L18 19 Z" fill="#5d8a4f"/><path d="M19 19 L23.5 7 L28 19 Z" fill="#4e7a42"/><rect x="12.9" y="18" width="1.6" height="3" fill="#6b4a2b"/><rect x="22.9" y="18" width="1.6" height="3" fill="#6b4a2b"/></svg>',
+  water:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#aad3df"/><path d="M0 9 C6 6, 10 12, 16 9 S28 6, 36 9" fill="none" stroke="#6aa9c9" stroke-width="2.4"/><path d="M0 17 C6 14, 10 20, 16 17 S28 14, 36 17" fill="none" stroke="#6aa9c9" stroke-width="2.4"/></svg>',
+  peak:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#f2efe9"/><path d="M18 5 L25 19 L11 19 Z" fill="none" stroke="#8a6d3b" stroke-width="1.8"/></svg>',
+  mainroad:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#f2efe9"/><line x1="0" y1="12" x2="36" y2="12" stroke="#ffffff" stroke-width="8"/><line x1="0" y1="12" x2="36" y2="12" stroke="#f7c873" stroke-width="5"/></svg>',
+  minorroad:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#f2efe9"/><line x1="0" y1="8" x2="36" y2="8" stroke="#c9c2b8" stroke-width="3.4"/><line x1="0" y1="8" x2="36" y2="8" stroke="#ffffff" stroke-width="2.2"/><line x1="0" y1="18" x2="36" y2="18" stroke="#a68a64" stroke-width="1.6" stroke-dasharray="4 3"/></svg>',
+  built:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#ddd5cf"/><rect x="5" y="6" width="8" height="6" fill="#b3a696"/><rect x="16" y="5" width="7" height="7" fill="#a89a89"/><rect x="26" y="7" width="6" height="5" fill="#b3a696"/><rect x="9" y="15" width="7" height="5" fill="#a89a89"/><rect x="20" y="15" width="8" height="5" fill="#b3a696"/></svg>',
+  farm:'<svg width="36" height="24" viewBox="0 0 36 24"><rect width="36" height="24" fill="#eef0d5"/><circle cx="8" cy="7" r="1.6" fill="#9db87c"/><circle cx="18" cy="7" r="1.6" fill="#9db87c"/><circle cx="28" cy="7" r="1.6" fill="#9db87c"/><circle cx="8" cy="13" r="1.6" fill="#9db87c"/><circle cx="18" cy="13" r="1.6" fill="#9db87c"/><circle cx="28" cy="13" r="1.6" fill="#9db87c"/><circle cx="8" cy="19" r="1.6" fill="#9db87c"/><circle cx="18" cy="19" r="1.6" fill="#9db87c"/><circle cx="28" cy="19" r="1.6" fill="#9db87c"/></svg>'
+  };
+  return S[kind]||'';
+}
+function legendRow(kind, base, label){
+  return '<div class="map-legend-row"><span class="map-legend-sw'+(base?' lg-base':'')+'" aria-hidden="true">'+legendSw(kind)+'</span><span>'+label+'</span></div>';
+}
+function legendDotRow(color, stroke, sw, label){
+  return '<div class="map-legend-row"><span class="map-legend-sw" aria-hidden="true"><svg width="36" height="24" viewBox="0 0 36 24"><circle cx="18" cy="12" r="7" fill="'+color+'" stroke="'+stroke+'" stroke-width="'+sw+'"/></svg></span><span>'+label+'</span></div>';
+}
+function legendPanelHTML(ownRows){
+  return '<div class="map-legend-head"><span>Map legend</span><button type="button" class="map-legend-x" aria-label="Close legend">×</button></div>'
+  + '<div class="map-legend-sec">On this map</div>'
+  + ownRows
+  + legendRow('me', false, 'You are here — shown when you share your location')
+  + '<div class="map-legend-sec">The base map</div>'
+  + legendRow('wood', true, 'Woodland — trees and forest')
+  + legendRow('water', true, 'Water — streams, ponds and reservoirs')
+  + legendRow('peak', true, 'Summit — a peak, often labelled with its elevation')
+  + legendRow('mainroad', true, 'Highways and main roads — the heavier lines')
+  + legendRow('minorroad', true, 'Minor roads — thinner lines; dashed brown is a track or unpaved road')
+  + legendRow('built', true, 'Built-up areas — towns and settlements')
+  + legendRow('farm', true, 'Farmland and open ground — fields, vineyards and meadows')
+  + '<div class="map-legend-note">Map buttons: + / − zoom. Base map © OpenStreetMap contributors.</div>';
+}
+function addLegendControl(map, pos, ownRows){
+  var LC=L.Control.extend({ options:{position: pos || 'topright'}, onAdd:function(){
+    var wrap=document.createElement('div'); wrap.className='map-legend-wrap';
+    var b=document.createElement('button'); b.type='button'; b.className='map-legend-btn';
+    b.textContent='Legend'; b.setAttribute('aria-label','Show map legend'); b.setAttribute('aria-expanded','false');
+    var panel=document.createElement('div'); panel.className='map-legend-panel'; panel.hidden=true; panel.innerHTML=legendPanelHTML(ownRows);
+    L.DomEvent.disableClickPropagation(wrap); L.DomEvent.disableScrollPropagation(wrap);
+    function setOpen(open){ panel.hidden=!open; b.setAttribute('aria-expanded', open?'true':'false'); b.setAttribute('aria-label', open?'Hide map legend':'Show map legend'); }
+    b.addEventListener('click', function(){ setOpen(panel.hidden); });
+    panel.querySelector('.map-legend-x').addEventListener('click', function(){ setOpen(false); });
+    wrap.appendChild(b); wrap.appendChild(panel);
+    return wrap;
+  }});
+  map.addControl(new LC());
+}
+addLegendControl(m, 'topright', legendDotRow('#b8860b', '#2b2620', 2, 'This marker — State landmark (CHL)'));
 var dotLayer = L.layerGroup().addTo(m);
 function paintDot(lat, lng) { dotLayer.clearLayers(); L.circleMarker([lat, lng], { radius: 14, stroke: false, fillColor: '#2f7cf6', fillOpacity: 0.18, interactive: false }).addTo(dotLayer); L.circleMarker([lat, lng], { radius: 7, weight: 2.5, color: '#ffffff', fillColor: '#2f7cf6', fillOpacity: 1, interactive: false }).addTo(dotLayer); try { if (m.distance([lat, lng], [38.02765, -120.506667]) <= 40234) m.fitBounds(L.latLngBounds([[lat, lng], [38.02765, -120.506667]]), { padding: [30, 30], maxZoom: 13 }); } catch(e) {} }
 function geoGrantedBefore() { try { return localStorage.getItem('gcloc.geoGranted.v1')==='1'; } catch(e) { return false; } }
